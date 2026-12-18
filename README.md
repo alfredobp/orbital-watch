@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛰️ ORBITAL WATCH — Defensa Planetaria
+# ORBITAL WATCH — Defensa Planetaria
 
 **Mapa 3D interactivo de asteroides cercanos a la Tierra (NEOs) con datos reales de NASA JPL CNEOS**
 
@@ -10,29 +10,33 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![NASA JPL CNEOS](https://img.shields.io/badge/Data-NASA_JPL_CNEOS-0B3D91?style=for-the-badge&logo=nasa&logoColor=white)](https://cneos.jpl.nasa.gov)
 
+<br />
+
+![Orbital Watch — Vista Global 3D](docs/screenshot.jpg)
+
 </div>
 
 ---
 
-## ✨ Características principales
+## Características principales
 
-- **🌍 Globo terráqueo 3D fotorrealista (WebGL / Three.js)**:
+- **Globo terráqueo 3D fotorrealista (WebGL / Three.js)**:
   - Shader GLSL propio día/noche que combina **NASA Blue Marble** (cara iluminada con reflejo especular oceánico), **NASA Black Marble** (luces nocturnas de ciudades), nubes satelitales reales y halo atmosférico Fresnel.
-- **🌙 Luna 3D con órbita real (`1.0 DL`)**:
+- **Luna 3D con órbita real (`1.0 DL`)**:
   - Textura lunar real, inclinación orbital de `5.14°`, rotación síncrona mirando a la Tierra y período sidéreo de `27.32 días` sincronizado con la línea temporal.
-- **☄️ Asteroides 3D procedurales y trayectorias interactivas**:
-  - Geometría rocosa con cráteres única por asteroide, trayectorias codificadas por color (cian `< 30 días`, naranja `Vigilancia especial`, gris `Órbita conocida`), etiquetas 3D→2D clicables y controles de visibilidad (ojito) por cada capa.
-- **🎛️ Interfaz estilo centro de control espacial**:
+- **Asteroides 3D procedurales y trayectorias interactivas**:
+  - Geometría rocosa con cráteres única por asteroide, trayectorias codificadas por color (cian `< 30 días`, naranja `Vigilancia especial`, gris `Órbita conocida`), etiquetas 3D a 2D clicables y controles de visibilidad independientes por cada capa.
+- **Interfaz estilo centro de control espacial**:
   - Panel lateral colapsable con lista en tiempo real, gráfico SVG de actividad a 7 días, visor 3D del asteroide seleccionado, reloj UTC en vivo, buscador global y simulación orbital de **-30 a +30 días**.
-- **🛰️ Datos oficiales de NASA JPL CNEOS (sin API key)**:
+- **Datos oficiales de NASA JPL CNEOS (sin API key)**:
   - Fusión en *build time* de **CAD API** (aproximaciones ±30 días) y **Sentry API** (objetos en vigilancia), cálculo de riesgo global según la **Escala de Turín (`ts_max`)** y clasificación **PHA** oficial (`≥ 140 m` y `≤ 0.05 AU`).
   - Incluye dataset local de respaldo (`fallback`) si no hay conexión durante el build.
-- **🔍 SEO técnico y programático en español**:
+- **SEO técnico y programático en español**:
   - Generación estática (SSG) de **~200 fichas individuales** en `/asteroide/[slug]`, meta tags dinámicos, Open Graph, Twitter Cards, URLs canónicas, `robots.txt` y `sitemap-index.xml`.
 
 ---
 
-## 🗺️ Vistas de la aplicación
+## Vistas de la aplicación
 
 | Ruta | Descripción |
 | :--- | :--- |
@@ -45,7 +49,7 @@
 
 ---
 
-## 🏗️ Arquitectura
+## Arquitectura
 
 ```mermaid
 flowchart LR
@@ -58,9 +62,11 @@ flowchart LR
 
 ---
 
-## 📁 Estructura del proyecto
+## Estructura del proyecto
 
 ```text
+├── docs/
+│   └── screenshot.jpg
 ├── public/
 │   ├── favicon.svg
 │   ├── robots.txt
@@ -97,7 +103,7 @@ flowchart LR
 
 ---
 
-## 🚀 Puesta en marcha
+## Puesta en marcha
 
 Requisitos: **Node.js 20+** y **npm**.
 
@@ -128,7 +134,7 @@ npm run preview
 
 ---
 
-## 🌐 Despliegue y actualización de datos
+## Despliegue y actualización de datos
 
 Al ser un sitio **Astro SSG**, puedes desplegar la carpeta `dist/` en **Vercel**, **Netlify**, **Cloudflare Pages** o **GitHub Pages**.
 
@@ -137,15 +143,9 @@ Al ser un sitio **Astro SSG**, puedes desplegar la carpeta `dist/` en **Vercel**
 
 ---
 
-## 📡 Créditos y fuente de datos
+## Créditos y fuente de datos
 
 - Datos orbitales y de vigilancia proporcionados por **NASA / JPL Center for Near-Earth Object Studies (CNEOS)**:
   - [SBDB Close Approach Data (CAD) API](https://ssd-api.jpl.nasa.gov/doc/cad.html)
   - [Sentry: Earth Impact Monitoring API](https://ssd-api.jpl.nasa.gov/doc/sentry.html)
 - Texturas planetarias de dominio público / open-source (NASA Blue Marble, Black Marble y LRO).
-
----
-
-<div align="center">
-Hecho con Astro, Three.js y curiosidad espacial 🌌
-</div>
