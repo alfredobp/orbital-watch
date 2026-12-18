@@ -1,0 +1,240 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TopNav from '../components/TopNav.astro';
+import { getAsteroidDataset } from '../lib/nasa-jpl';
+import {
+  formatDistanceLd,
+  formatDistanceMillionKm,
+  formatVelocityKmH,
+  formatVelocityKmS,
+} from '../lib/orbital-math';
+
+const { stats, asteroids } = await getAsteroidDataset();
+const searchItems = asteroids.map((a) => ({
+  slug: a.slug,
+  displayName: a.displayName,
+  distanceMillionKm: a.distanceMillionKm,
+  riskLevel: a.riskLevel,
+}));
+---
+
+<BaseLayout
+  title="Catálogo de Asteroides Cercanos a la Tierra (NEOs) — Datos NASA JPL | Orbital Watch"
+  description={`Explora el catálogo completo de ${asteroids.length} asteroides con aproximaciones cercanas a la Tierra en ±30 días según NASA JPL CNEOS: filtra por distancia, velocidad, tamaño y estado de vigilancia.`}
+  canonicalPath="/catalogo"
+>
+  <TopNav activeTab="catalogo" activeAlertsCount={stats.activeAlerts} searchItems={searchItems} />
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <div class="text-[11px] font-mono tracking-[0.22em] text-cyan-400 uppercase mb-1">
+          BASE DE DATOS CNEOS / JPL · VENTANA ±30 DÍAS
+        </div>
+        <h1 class="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold text-white">
+          Catálogo de Asteroides Cercanos a la Tierra
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          {asteroids.length} objetos con aproximación registrada por NASA JPL (distancia ≤ 0.35 AU).
+        </p>
+      </div>
+
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 text-xs font-mono tracking-wider transition-all self-start"
+      >
+        <span>← VOLVER AL GLOBO 3D</span>
+      </a>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="rounded-xl hud-panel p-4 mb-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+      <div class="relative flex-1 min-w-[220px]">
+        <input
+          id="catalog-search"
+          type="search"
+          placeholder="Filtrar por nombre o designación (ej. 2025, Eros, 2026)..."
+          class="w-full h-9 px-3 rounded-lg bg-[#081224] border border-sky-400/20 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select
+          id="catalog-risk-filter"
+          aria-label="Filtrar por nivel de vigilancia"
+          class="h-9 px-3 rounded-lg bg-[#081224] border border-sky-400/20 text-xs text-slate-200 focus:outline-none focus:border-cyan-400/60"
+        >
+          <option value="ALL">Todos los estados</option>
+          <option value="VIGILANCIA">Solo VIGILANCIA</option>
+          <option value="BAJO">Solo BAJO</option>
+        </select>
+
+        <select
+          id="catalog-sort"
+          aria-label="Ordenar asteroides"
+          class="h-9 px-3 rounded-lg bg-[#081224] border border-sky-400/20 text-xs text-slate-200 focus:outline-none focus:border-cyan-400/60"
+        >
+          <option value="date">Fecha más próxima</option>
+          <option value="distance">Menor distancia</option>
+          <option value="velocity">Mayor velocidad</option>
+          <option value="size">Mayor tamaño estimado</option>
+        </select>
+      </div>
+
+      <div id="catalog-count" class="text-xs font-mono text-slate-400 sm:ml-auto">
+        Mostrando {asteroids.length} objetos
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="rounded-xl hud-panel overflow-hidden">
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-sky-400/15 bg-[#081326]/90 text-[10px] font-mono tracking-[0.16em] text-slate-400 uppercase">
+              <th class="py-3 px-4">Asteroide</th>
+              <th class="py-3 px-4">Aproximación (UTC)</th>
+              <th class="py-3 px-4">Distancia Mínima</th>
+              <th class="py-3 px-4">Velocidad</th>
+              <th class="py-3 px-4">Diámetro Est.</th>
+              <th class="py-3 px-4">Estado</th>
+              <th class="py-3 px-4 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="catalog-tbody" class="divide-y divide-sky-400/10 text-xs">
+            {
+              asteroids.map((ast) => {
+                const isWatch = ast.riskLevel === 'VIGILANCIA';
+                return (
+                  <tr
+                    class="catalog-row hover:bg-sky-400/8 transition-colors"
+                    data-name={ast.displayName.toLowerCase()}
+                    data-slug={ast.slug}
+                    data-risk={ast.riskLevel}
+                    data-days={Math.abs(ast.daysFromNow)}
+                    data-distance={ast.distanceKm}
+                    data-velocity={ast.velocityKmS}
+                    data-size={ast.diameterMaxM}
+                  >
+                    <td class="py-3 px-4">
+                      <a
+                        href={`/asteroide/${ast.slug}`}
+                        class="font-semibold text-white hover:text-cyan-300 transition-colors block"
+                      >
+                        {ast.displayName}
+                      </a>
+                      <span class="text-[10px] font-mono text-slate-500">
+                        {ast.designation} · ORB {ast.orbitId}
+                      </span>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">
+                      {ast.closeApproachFormatted}
+                    </td>
+                    <td class="py-3 px-4 font-mono whitespace-nowrap">
+                      <div class="text-slate-100 font-semibold">
+                        {formatDistanceMillionKm(ast.distanceKm)}
+                      </div>
+                      <div class="text-[10px] text-slate-400">
+                        {formatDistanceLd(ast.distanceLd)}
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 font-mono whitespace-nowrap">
+                      <div class="text-slate-200">{formatVelocityKmS(ast.velocityKmS)}</div>
+                      <div class="text-[10px] text-slate-500">
+                        {formatVelocityKmH(ast.velocityKmH)}
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">
+                      Ø {ast.diameterLabel}
+                    </td>
+                    <td class="py-3 px-4">
+                      <span
+                        class:list={[
+                          'px-2 py-0.5 rounded text-[10px] font-mono font-semibold tracking-wider uppercase',
+                          isWatch ? 'badge-vigilancia' : 'badge-bajo',
+                        ]}
+                      >
+                        {ast.riskLevel}
+                      </span>
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center gap-2">
+                        <a
+                          href={`/?select=${ast.slug}`}
+                          class="px-2.5 py-1 rounded bg-cyan-400/12 hover:bg-cyan-400/25 border border-cyan-400/35 text-cyan-200 text-[11px] transition-colors"
+                        >
+                          Globo 3D
+                        </a>
+                        <a
+                          href={`/asteroide/${ast.slug}`}
+                          class="px-2.5 py-1 rounded bg-[#0d1c36] hover:bg-[#142a4f] border border-sky-400/20 text-slate-200 text-[11px] transition-colors"
+                        >
+                          Ficha →
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const searchInput = document.getElementById('catalog-search') as HTMLInputElement | null;
+    const riskSelect = document.getElementById('catalog-risk-filter') as HTMLSelectElement | null;
+    const sortSelect = document.getElementById('catalog-sort') as HTMLSelectElement | null;
+    const tbody = document.getElementById('catalog-tbody');
+    const countEl = document.getElementById('catalog-count');
+
+    if (tbody) {
+      const allRows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>('.catalog-row'));
+
+      function applyFilters() {
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        const risk = riskSelect?.value || 'ALL';
+        const sortBy = sortSelect?.value || 'date';
+
+        const visible = allRows.filter((row) => {
+          const name = row.dataset.name || '';
+          const slug = row.dataset.slug || '';
+          const rowRisk = row.dataset.risk || '';
+          const matchQ = !q || name.includes(q) || slug.includes(q);
+          const matchRisk = risk === 'ALL' || rowRisk === risk;
+          return matchQ && matchRisk;
+        });
+
+        visible.sort((a, b) => {
+          if (sortBy === 'distance') {
+            return Number(a.dataset.distance) - Number(b.dataset.distance);
+          }
+          if (sortBy === 'velocity') {
+            return Number(b.dataset.velocity) - Number(a.dataset.velocity);
+          }
+          if (sortBy === 'size') {
+            return Number(b.dataset.size) - Number(a.dataset.size);
+          }
+          return Number(a.dataset.days) - Number(b.dataset.days);
+        });
+
+        allRows.forEach((r) => (r.style.display = 'none'));
+        visible.forEach((r) => {
+          r.style.display = '';
+          tbody!.appendChild(r);
+        });
+
+        if (countEl) {
+          countEl.textContent = `Mostrando ${visible.length} de ${allRows.length} objetos`;
+        }
+      }
+
+      searchInput?.addEventListener('input', applyFilters);
+      riskSelect?.addEventListener('change', applyFilters);
+      sortSelect?.addEventListener('change', applyFilters);
+    }
+  </script>
+</BaseLayout>

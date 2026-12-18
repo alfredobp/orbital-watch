@@ -1,0 +1,364 @@
+---
+import type { AsteroidApproach, DashboardStats } from '../lib/types';
+import {
+  formatDistanceLd,
+  formatDistanceMillionKm,
+  formatVelocityKmH,
+  formatVelocityKmS,
+} from '../lib/orbital-math';
+
+interface Props {
+  stats: DashboardStats;
+  asteroids: AsteroidApproach[];
+}
+
+const { stats, asteroids } = Astro.props;
+const featuredList = asteroids.slice(0, 12);
+const initialSelected = featuredList[0] ?? asteroids[0];
+
+// Build SVG polyline/area coordinates for 7-day activity chart
+const points = stats.activityNext7Days;
+const maxCount = Math.max(1, ...points.map((p) => p.count));
+const chartW = 300;
+const chartH = 74;
+const padX = 14;
+const padTop = 12;
+const padBottom = 10;
+
+const coords = points.map((p, idx) => {
+  const x =
+    points.length > 1
+      ? padX + (idx / (points.length - 1)) * (chartW - padX * 2)
+      : chartW / 2;
+  const norm = p.count / maxCount;
+  const y = padTop + (1 - norm) * (chartH - padTop - padBottom);
+  return { x, y, ...p };
+});
+
+const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+const areaPath =
+  coords.length > 0
+    ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${chartH} L ${coords[0].x.toFixed(1)} ${chartH} Z`
+    : '';
+
+const peakIdx = coords.reduce(
+  (best, cur, idx) => (cur.count > coords[best].count ? idx : best),
+  0
+);
+---
+
+<aside
+  id="asteroid-sidebar"
+  class="w-full lg:w-[375px] xl:w-[395px] shrink-0 h-auto lg:h-full border-t lg:border-t-0 lg:border-l border-sky-400/15 bg-[#060d1c]/92 backdrop-blur-xl flex flex-col overflow-hidden z-30 transition-all duration-300"
+>
+  <!-- Panel Header -->
+  <div class="px-4 pt-3.5 pb-2.5 border-b border-sky-400/12 flex items-start justify-between gap-2">
+    <div>
+      <h1 class="font-['Space_Grotesk'] text-sm font-bold tracking-[0.12em] text-white uppercase">
+        ASTEROIDES PRÓXIMOS
+      </h1>
+      <p class="text-[11px] text-slate-400">Seguimiento en tiempo real · NASA JPL</p>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <span
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-cyan-400/35 bg-cyan-400/10 text-[10px] font-mono font-semibold text-cyan-300 tracking-wider"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse-live"></span>
+        EN VIVO
+      </span>
+      <button
+        type="button"
+        id="btn-collapse-sidebar"
+        aria-label="Colapsar panel de asteroides"
+        aria-expanded="true"
+        title="Colapsar panel"
+        class="w-7 h-7 rounded-md border border-sky-400/20 bg-[#0a1529] hover:border-cyan-400/50 hover:text-cyan-300 text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 3-Column KPI Strip -->
+  <div class="grid grid-cols-3 divide-x divide-sky-400/12 border-b border-sky-400/12 py-2.5 px-2 text-center bg-[#081226]/60">
+    <div>
+      <div class="font-['Space_Grotesk'] text-lg font-bold text-white leading-none">
+        {asteroids.length}
+      </div>
+      <div class="text-[9px] font-mono tracking-[0.14em] text-slate-400 uppercase mt-1">
+        DETECTADOS
+      </div>
+    </div>
+    <div>
+      <div class="font-['Space_Grotesk'] text-lg font-bold text-cyan-300 leading-none">
+        {stats.approachesNext7Days}
+      </div>
+      <div class="text-[9px] font-mono tracking-[0.14em] text-slate-400 uppercase mt-1">
+        PRÓXIMOS 7 DÍAS
+      </div>
+    </div>
+    <div>
+      <div class="font-['Space_Grotesk'] text-lg font-bold text-orange-400 leading-none">
+        {stats.activeAlerts}
+      </div>
+      <div class="text-[9px] font-mono tracking-[0.14em] text-slate-400 uppercase mt-1">
+        ALERTA ACTIVA
+      </div>
+    </div>
+  </div>
+
+  <!-- Scrollable Asteroid List -->
+  <div
+    id="sidebar-asteroid-list"
+    class="flex-1 min-h-[190px] max-h-[260px] lg:max-h-none overflow-y-auto custom-scroll divide-y divide-sky-400/10 px-2 py-1.5"
+  >
+    {
+      featuredList.map((ast, idx) => {
+        const isWatch = ast.riskLevel === 'VIGILANCIA';
+        return (
+          <button
+            type="button"
+            data-asteroid-slug={ast.slug}
+            class:list={[
+              'sidebar-asteroid-item w-full text-left px-2.5 py-2 rounded-lg transition-all flex items-center justify-between gap-2 cursor-pointer border',
+              idx === 0
+                ? 'bg-sky-400/12 border-cyan-400/45 shadow-[inset_0_0_14px_rgba(0,212,255,0.12)]'
+                : 'border-transparent hover:bg-sky-400/8 hover:border-sky-400/20',
+            ]}
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <!-- Procedural rocky thumbnail SVG -->
+              <div
+                class:list={[
+                  'w-8 h-8 rounded-md shrink-0 flex items-center justify-center border',
+                  isWatch
+                    ? 'bg-orange-950/50 border-orange-500/35'
+                    : 'bg-slate-900/90 border-sky-400/20',
+                ]}
+              >
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M7 4.5 14 3l5.5 4.2L20 14l-4.5 6.5-8-.8L3.5 14 4.8 7.8Z"
+                    fill={isWatch ? '#7c4a32' : '#4b5b6e'}
+                    stroke={isWatch ? '#fb923c' : '#94a3b8'}
+                    stroke-width="1"
+                  />
+                  <circle cx="9.5" cy="10" r="1.6" fill="rgba(0,0,0,0.35)" />
+                  <circle cx="14.5" cy="14" r="1.2" fill="rgba(0,0,0,0.35)" />
+                  <circle cx="13" cy="8.5" r="0.9" fill="rgba(255,255,255,0.2)" />
+                </svg>
+              </div>
+
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white truncate">{ast.displayName}</div>
+                <div class="text-[10px] font-mono text-slate-400 truncate">Ø {ast.diameterLabel}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right font-mono leading-tight">
+                <div class="text-[11px] font-semibold text-slate-100">
+                  {formatDistanceMillionKm(ast.distanceKm)}
+                </div>
+                <div class="text-[9px] text-slate-400">{formatDistanceLd(ast.distanceLd)}</div>
+              </div>
+
+              <div class="hidden sm:block text-right font-mono leading-tight w-16">
+                <div class="text-[11px] font-semibold text-slate-200">
+                  {formatVelocityKmS(ast.velocityKmS)}
+                </div>
+                <div class="text-[9px] text-slate-500">{formatVelocityKmH(ast.velocityKmH)}</div>
+              </div>
+
+              <span
+                class:list={[
+                  'px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold tracking-wider uppercase',
+                  isWatch ? 'badge-vigilancia' : 'badge-bajo',
+                ]}
+              >
+                {ast.riskLevel}
+              </span>
+            </div>
+          </button>
+        );
+      })
+    }
+  </div>
+
+  <!-- 7-Day Activity Area Chart -->
+  <div class="px-4 py-2.5 border-t border-sky-400/12 bg-[#071022]/85">
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="text-[10px] font-mono tracking-[0.14em] text-slate-300 uppercase">
+        ACTIVIDAD PRÓXIMOS 7 DÍAS
+      </span>
+      <span
+        id="chart-hover-info"
+        class="text-[10px] font-mono text-cyan-300/90"
+      >
+        7 días · {stats.approachesNext7Days} obj.
+      </span>
+    </div>
+
+    <div class="relative">
+      <svg
+        viewBox={`0 0 ${chartW} ${chartH}`}
+        class="w-full h-[68px] overflow-visible"
+        role="img"
+        aria-label="Gráfico de aproximaciones de asteroides en los próximos 7 días"
+      >
+        <defs>
+          <linearGradient id="activityAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#00d4ff" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+
+        <!-- Horizontal gridlines -->
+        <line x1="0" y1="20" x2={chartW} y2="20" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
+        <line x1="0" y1="45" x2={chartW} y2="45" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
+
+        {areaPath && <path d={areaPath} fill="url(#activityAreaGrad)" />}
+        {
+          linePath && (
+            <path
+              d={linePath}
+              fill="none"
+              stroke="#00d4ff"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          )
+        }
+
+        {
+          coords.map((c, idx) => {
+            const isPeak = idx === peakIdx || c.hasWatch;
+            return (
+              <g
+                class="chart-point cursor-pointer"
+                data-day={c.dayLabel}
+                data-count={c.count}
+              >
+                <circle
+                  cx={c.x}
+                  cy={c.y}
+                  r={isPeak ? 4 : 2.8}
+                  fill={isPeak ? '#ff7a1a' : '#00d4ff'}
+                  stroke="#040812"
+                  stroke-width="1.5"
+                />
+                {isPeak && (
+                  <circle
+                    cx={c.x}
+                    cy={c.y}
+                    r="8"
+                    fill={c.hasWatch ? 'rgba(255,122,26,0.25)' : 'rgba(0,212,255,0.22)'}
+                  />
+                )}
+              </g>
+            );
+          })
+        }
+      </svg>
+
+      <div class="grid grid-cols-7 text-center text-[9px] font-mono text-slate-400 mt-1">
+        {
+          coords.map((c, idx) => (
+            <span class={idx === 0 ? 'text-cyan-300 font-semibold' : ''}>{c.dayLabel}</span>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Selected Asteroid Detail Card -->
+  {
+    initialSelected && (
+      <div class="px-4 py-3 border-t border-sky-400/15 bg-gradient-to-b from-[#09152b]/95 to-[#050b18]">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div>
+            <h2
+              id="detail-name"
+              class="font-['Space_Grotesk'] text-sm font-bold text-white leading-tight"
+            >
+              {initialSelected.displayName}
+            </h2>
+            <div class="text-[9px] font-mono tracking-[0.2em] text-slate-400 uppercase">DETALLE</div>
+          </div>
+          <span
+            id="detail-badge"
+            class:list={[
+              'px-2 py-0.5 rounded text-[9px] font-mono font-semibold tracking-wider uppercase',
+              initialSelected.riskLevel === 'VIGILANCIA' ? 'badge-vigilancia' : 'badge-bajo',
+            ]}
+          >
+            {initialSelected.riskLevel}
+          </span>
+        </div>
+
+        <!-- Mini 3D Asteroid Preview Banner -->
+        <div class="relative h-[86px] rounded-lg overflow-hidden border border-sky-400/18 bg-[radial-gradient(circle_at_50%_50%,#10203a_0%,#040812_85%)] mb-2.5">
+          <div id="detail-asteroid-canvas" class="w-full h-full"></div>
+          <div class="pointer-events-none absolute bottom-1.5 right-2 text-[9px] font-mono text-slate-400/80">
+            MODELO 3D · <span id="detail-orbit-id">ORB {initialSelected.orbitId}</span>
+          </div>
+        </div>
+
+        <!-- 2x2 Telemetry Grid -->
+        <div class="grid grid-cols-2 gap-2 text-[11px] mb-3">
+          <div class="rounded-md bg-[#0a162c]/70 border border-sky-400/10 px-2.5 py-1.5">
+            <div class="text-[9px] font-mono text-slate-400 uppercase">DISTANCIA MÍNIMA</div>
+            <div id="detail-distance" class="font-mono font-semibold text-white mt-0.5">
+              {formatDistanceMillionKm(initialSelected.distanceKm)}
+            </div>
+          </div>
+          <div class="rounded-md bg-[#0a162c]/70 border border-sky-400/10 px-2.5 py-1.5">
+            <div class="text-[9px] font-mono text-slate-400 uppercase">VELOCIDAD RELATIVA</div>
+            <div id="detail-velocity" class="font-mono font-semibold text-white mt-0.5">
+              {formatVelocityKmS(initialSelected.velocityKmS)}
+            </div>
+          </div>
+          <div class="rounded-md bg-[#0a162c]/70 border border-sky-400/10 px-2.5 py-1.5">
+            <div class="text-[9px] font-mono text-slate-400 uppercase">TAMAÑO ESTIMADO</div>
+            <div id="detail-diameter" class="font-mono font-semibold text-white mt-0.5">
+              {initialSelected.diameterLabel}
+            </div>
+          </div>
+          <div class="rounded-md bg-[#0a162c]/70 border border-sky-400/10 px-2.5 py-1.5">
+            <div class="text-[9px] font-mono text-slate-400 uppercase">PRÓXIMA APROXIMACIÓN</div>
+            <div id="detail-date" class="font-mono font-semibold text-cyan-300 mt-0.5 truncate">
+              {initialSelected.closeApproachFormatted}
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            id="btn-view-trajectory"
+            class="h-8 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/45 text-cyan-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="2.5" />
+            </svg>
+            <span>Ver trayectoria</span>
+          </button>
+
+          <a
+            id="btn-more-data"
+            href={`/asteroide/${initialSelected.slug}`}
+            class="h-8 rounded-lg bg-[#0d1b34] hover:bg-[#13264a] border border-sky-400/25 hover:border-sky-400/50 text-slate-100 text-xs font-medium flex items-center justify-center gap-1 transition-all"
+          >
+            <span>Más datos</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    )
+  }
+</aside>

@@ -1,0 +1,267 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TopNav from '../../components/TopNav.astro';
+import { getAsteroidDataset } from '../../lib/nasa-jpl';
+import {
+  formatDistanceLd,
+  formatDistanceMillionKm,
+  formatVelocityKmH,
+  formatVelocityKmS,
+} from '../../lib/orbital-math';
+import type { AsteroidApproach } from '../../lib/types';
+
+export async function getStaticPaths() {
+  const dataset = await getAsteroidDataset();
+  return dataset.asteroids.map((asteroid) => ({
+    params: { slug: asteroid.slug },
+    props: {
+      asteroid,
+      activeAlertsCount: dataset.stats.activeAlerts,
+      related: dataset.asteroids.filter((a) => a.slug !== asteroid.slug).slice(0, 6),
+      searchItems: dataset.asteroids.map((a) => ({
+        slug: a.slug,
+        displayName: a.displayName,
+        distanceMillionKm: a.distanceMillionKm,
+        riskLevel: a.riskLevel,
+      })),
+    },
+  }));
+}
+
+interface Props {
+  asteroid: AsteroidApproach;
+  activeAlertsCount: number;
+  related: AsteroidApproach[];
+  searchItems: Array<Pick<AsteroidApproach, 'slug' | 'displayName' | 'distanceMillionKm' | 'riskLevel'>>;
+}
+
+const { asteroid, activeAlertsCount, related, searchItems } = Astro.props;
+const isWatch = asteroid.riskLevel === 'VIGILANCIA';
+
+const pageTitle = `Asteroide ${asteroid.displayName} — Distancia, velocidad y trayectoria NASA | Orbital Watch`;
+const pageDescription = `Datos oficiales NASA JPL del asteroide ${asteroid.displayName}: aproximación el ${asteroid.closeApproachFormatted} a ${formatDistanceMillionKm(asteroid.distanceKm)} (${formatDistanceLd(asteroid.distanceLd)}), velocidad de ${formatVelocityKmS(asteroid.velocityKmS)} y tamaño estimado de ${asteroid.diameterLabel}.`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath={`/asteroide/${asteroid.slug}`}
+  ogType="article"
+>
+  <TopNav
+    activeTab="detalle"
+    activeAlertsCount={activeAlertsCount}
+    searchItems={searchItems}
+  />
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+    <!-- Breadcrumbs -->
+    <nav aria-label="Ruta de navegación" class="text-xs font-mono text-slate-400 mb-5 flex items-center gap-2">
+      <a href="/" class="hover:text-cyan-300 transition-colors">Vista Global</a>
+      <span>/</span>
+      <a href="/catalogo" class="hover:text-cyan-300 transition-colors">Catálogo</a>
+      <span>/</span>
+      <span class="text-slate-200">{asteroid.displayName}</span>
+    </nav>
+
+    <!-- Hero Card -->
+    <section class="rounded-2xl hud-panel p-5 sm:p-7 mb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span
+            class:list={[
+              'px-2.5 py-0.5 rounded text-[10px] font-mono font-semibold tracking-wider uppercase',
+              isWatch ? 'badge-vigilancia' : 'badge-bajo',
+            ]}
+          >
+            {asteroid.riskLevel}
+          </span>
+          <span class="text-xs font-mono text-slate-400">
+            DESIGNACIÓN NASA: {asteroid.designation} · ORB {asteroid.orbitId}
+          </span>
+        </div>
+
+        <h1 class="font-['Space_Grotesk'] text-3xl sm:text-4xl font-bold text-white leading-tight">
+          Asteroide {asteroid.displayName}
+        </h1>
+
+        <p class="text-sm text-slate-300 leading-relaxed">
+          Aproximación registrada por <strong class="text-white">NASA JPL CNEOS</strong> para el{' '}
+          <span class="text-cyan-300 font-mono">{asteroid.closeApproachFormatted}</span> a una
+          distancia nominal de <strong class="text-white">{formatDistanceMillionKm(asteroid.distanceKm)}</strong>{' '}
+          ({formatDistanceLd(asteroid.distanceLd)}) y una velocidad relativa de{' '}
+          <strong class="text-white">{formatVelocityKmS(asteroid.velocityKmS)}</strong>.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            href={`/?select=${asteroid.slug}`}
+            class="px-4 py-2.5 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/45 text-cyan-200 text-xs font-semibold tracking-wide inline-flex items-center gap-2 transition-all"
+          >
+            <span>Ver trayectoria en Globo 3D</span>
+          </a>
+          <a
+            href={asteroid.jplUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2.5 rounded-lg bg-[#0c1a33] hover:bg-[#13284d] border border-sky-400/25 text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 transition-all"
+          >
+            <span>Ficha oficial NASA JPL</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 3D Asteroid Preview -->
+      <div class="lg:col-span-5">
+        <div class="relative h-56 sm:h-64 rounded-xl overflow-hidden border border-sky-400/20 bg-[radial-gradient(circle_at_50%_50%,#122544_0%,#040812_82%)]">
+          <div
+            id="seo-asteroid-3d"
+            data-seed={asteroid.orbit.rockSeed}
+            data-watch={String(isWatch)}
+            class="w-full h-full"
+          >
+          </div>
+          <div class="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-mono text-slate-400">
+            <span>MODELO 3D PROCEDURAL</span>
+            <span>Ø {asteroid.diameterLabel}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Telemetry Cards -->
+    <section aria-label="Telemetría orbital" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="rounded-xl hud-panel p-4">
+        <div class="text-[10px] font-mono tracking-[0.16em] text-slate-400 uppercase">
+          DISTANCIA MÍNIMA
+        </div>
+        <div class="font-['Space_Grotesk'] text-2xl font-bold text-white mt-1">
+          {formatDistanceMillionKm(asteroid.distanceKm)}
+        </div>
+        <div class="text-xs font-mono text-cyan-300 mt-1">
+          {formatDistanceLd(asteroid.distanceLd)} · {asteroid.distanceAu.toFixed(4)} AU
+        </div>
+      </div>
+
+      <div class="rounded-xl hud-panel p-4">
+        <div class="text-[10px] font-mono tracking-[0.16em] text-slate-400 uppercase">
+          VELOCIDAD RELATIVA
+        </div>
+        <div class="font-['Space_Grotesk'] text-2xl font-bold text-white mt-1">
+          {formatVelocityKmS(asteroid.velocityKmS)}
+        </div>
+        <div class="text-xs font-mono text-slate-400 mt-1">
+          {formatVelocityKmH(asteroid.velocityKmH)}
+        </div>
+      </div>
+
+      <div class="rounded-xl hud-panel p-4">
+        <div class="text-[10px] font-mono tracking-[0.16em] text-slate-400 uppercase">
+          DIÁMETRO ESTIMADO
+        </div>
+        <div class="font-['Space_Grotesk'] text-2xl font-bold text-white mt-1">
+          {asteroid.diameterLabel}
+        </div>
+        <div class="text-xs font-mono text-slate-400 mt-1">
+          {asteroid.magnitudeH !== null ? `Magnitud absoluta H: ${asteroid.magnitudeH}` : 'Estimación CNEOS'}
+        </div>
+      </div>
+
+      <div class="rounded-xl hud-panel p-4">
+        <div class="text-[10px] font-mono tracking-[0.16em] text-slate-400 uppercase">
+          APROXIMACIÓN (UTC)
+        </div>
+        <div class="font-['Space_Grotesk'] text-xl font-bold text-cyan-300 mt-1">
+          {asteroid.closeApproachFormatted}
+        </div>
+        <div class="text-xs font-mono text-slate-400 mt-1">
+          Rango: {asteroid.distanceMinAu.toFixed(4)} – {asteroid.distanceMaxAu.toFixed(4)} AU
+        </div>
+      </div>
+    </section>
+
+    <!-- Sentry Monitoring Block (if monitored) -->
+    {
+      asteroid.sentry && (
+        <section class="rounded-xl hud-panel border-orange-500/35 p-5 mb-8">
+          <div class="flex items-center gap-2 text-xs font-mono tracking-[0.16em] text-orange-400 uppercase mb-3">
+            <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+            EVALUACIÓN NASA JPL SENTRY
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono text-xs">
+            <div>
+              <div class="text-[10px] text-slate-400">ESCALA DE TURÍN MÁX.</div>
+              <div class="text-lg font-bold text-orange-300 mt-0.5">{asteroid.sentry.torinoMax}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400">ESCALA DE PALERMO MÁX.</div>
+              <div class="text-lg font-bold text-orange-300 mt-0.5">
+                {asteroid.sentry.palermoMax.toFixed(2)}
+              </div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400">PROBABILIDAD ACUMULADA</div>
+              <div class="text-lg font-bold text-white mt-0.5">
+                {asteroid.sentry.impactProbability.toExponential(2)}
+              </div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400">RANGO ANALIZADO</div>
+              <div class="text-lg font-bold text-white mt-0.5">{asteroid.sentry.impactRange}</div>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- Related Asteroids (Internal SEO Linking) -->
+    <section aria-label="Otros asteroides cercanos">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-['Space_Grotesk'] text-lg font-bold text-white">
+          Otros asteroides cercanos rastreados
+        </h2>
+        <a href="/catalogo" class="text-xs font-mono text-cyan-300 hover:text-cyan-200">
+          Ver catálogo completo →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {
+          related.map((rel) => (
+            <a
+              href={`/asteroide/${rel.slug}`}
+              class="rounded-xl hud-panel-subtle hover:border-cyan-400/40 p-3.5 flex items-center justify-between gap-2 transition-all"
+            >
+              <div>
+                <div class="text-sm font-semibold text-white">{rel.displayName}</div>
+                <div class="text-[11px] font-mono text-slate-400 mt-0.5">
+                  {formatDistanceMillionKm(rel.distanceKm)} · {formatVelocityKmS(rel.velocityKmS)}
+                </div>
+              </div>
+              <span
+                class:list={[
+                  'px-2 py-0.5 rounded text-[9px] font-mono font-semibold',
+                  rel.riskLevel === 'VIGILANCIA' ? 'badge-vigilancia' : 'badge-bajo',
+                ]}
+              >
+                {rel.riskLevel}
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </main>
+
+  <script>
+    import { MiniAsteroidPreview } from '../../scripts/mini-asteroid';
+
+    const host = document.getElementById('seo-asteroid-3d');
+    if (host) {
+      const seed = Number(host.dataset.seed || '12345');
+      const isWatch = host.dataset.watch === 'true';
+      new MiniAsteroidPreview(host, seed, isWatch);
+    }
+  </script>
+</BaseLayout>

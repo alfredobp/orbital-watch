@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-space-950: #040812;
+  --color-space-900: #070d1b;
+  --color-space-850: #0a1326;
+  --color-space-800: #0e1a33;
+  --color-cyan-glow: #00d4ff;
+  --color-amber-alert: #ff7a1a;
+}
+
+@layer base {
+  html {
+    background-color: #040812;
+    color: #e2ecf8;
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 42% 50%, #0b1830 0%, #050a14 58%, #02050b 100%);
+    overflow-x: hidden;
+  }
+}
+
+/* Mission Control Glass Panels */
+.hud-panel {
+  background: linear-gradient(180deg, rgba(10, 19, 36, 0.84) 0%, rgba(6, 12, 24, 0.9) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(125, 211, 252, 0.08);
+}
+
+.hud-panel-subtle {
+  background: rgba(7, 14, 28, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.hud-glow-cyan {
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.22), inset 0 0 12px rgba(0, 212, 255, 0.08);
+}
+
+.hud-glow-amber {
+  box-shadow: 0 0 18px rgba(255, 122, 26, 0.22), inset 0 0 12px rgba(255, 122, 26, 0.08);
+}
+
+/* Status badges */
+.badge-vigilancia {
+  background: rgba(255, 122, 26, 0.14);
+  border: 1px solid rgba(255, 122, 26, 0.5);
+  color: #ff9447;
+  text-shadow: 0 0 8px rgba(255, 122, 26, 0.4);
+}
+
+.badge-bajo {
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #67e8f9;
+}
+
+/* Custom sleek scrollbar */
+.custom-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.28);
+  border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.5);
+}
+
+/* Custom range slider for timeline scrubber */
+input[type="range"].timeline-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].timeline-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(56, 189, 248, 0.25) 0%,
+    rgba(0, 212, 255, 0.85) 50%,
+    rgba(255, 122, 26, 0.75) 100%
+  );
+}
+
+input[type="range"].timeline-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 9999px;
+  background: #00d4ff;
+  border: 2px solid #e0f9ff;
+  box-shadow: 0 0 12px #00d4ff, 0 0 24px rgba(0, 212, 255, 0.6);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].timeline-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+/* 3D Projected Asteroid Labels */
+.asteroid-label {
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(10px, -50%);
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.asteroid-label:hover {
+  transform: translate(12px, -50%) scale(1.04);
+}
+
+.asteroid-label.is-selected .label-box {
+  border-color: rgba(0, 212, 255, 0.75);
+  background: rgba(6, 24, 46, 0.92);
+  box-shadow: 0 0 16px rgba(0, 212, 255, 0.35);
+}
+
+.asteroid-label.is-watch .label-dot {
+  background: #ff7a1a;
+  box-shadow: 0 0 8px #ff7a1a;
+}
+
+.asteroid-label.is-close .label-dot {
+  background: #00d4ff;
+  box-shadow: 0 0 8px #00d4ff;
+}
+
+@keyframes pulse-live {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.35);
+  }
+}
+
+.animate-pulse-live {
+  animation: pulse-live 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

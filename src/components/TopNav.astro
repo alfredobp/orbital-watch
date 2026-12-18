@@ -1,0 +1,287 @@
+---
+import type { AsteroidApproach } from '../lib/types';
+
+interface Props {
+  activeTab: 'global' | 'seguimiento' | 'catalogo' | 'alertas' | 'detalle';
+  activeAlertsCount: number;
+  searchItems?: Array<Pick<AsteroidApproach, 'slug' | 'displayName' | 'distanceMillionKm' | 'riskLevel'>>;
+}
+
+const { activeTab, activeAlertsCount, searchItems = [] } = Astro.props;
+
+const navLinks = [
+  { id: 'global', label: 'VISTA GLOBAL', href: '/' },
+  { id: 'seguimiento', label: 'SEGUIMIENTO', href: '/seguimiento' },
+  { id: 'catalogo', label: 'CATÁLOGO', href: '/catalogo' },
+  { id: 'alertas', label: 'ALERTAS', href: '/alertas', badge: activeAlertsCount > 0 },
+] as const;
+---
+
+<header
+  class="relative z-40 h-14 shrink-0 border-b border-sky-400/15 bg-[#060d1b]/90 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3"
+>
+  <!-- Brand -->
+  <a href="/" class="flex items-center gap-2.5 group shrink-0">
+    <div
+      class="relative w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-br from-[#0b3d91] via-[#092a66] to-[#04122e] border border-sky-400/35 shadow-[0_0_15px_rgba(0,212,255,0.25)]"
+    >
+      <svg class="w-7 h-7" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="20" cy="20" r="14" fill="#0b3d91" fill-opacity="0.7" />
+        <path
+          d="M7 26C14 14 25 10 34 14"
+          stroke="#ef4444"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+        <ellipse
+          cx="20"
+          cy="20"
+          rx="15"
+          ry="6"
+          transform="rotate(-22 20 20)"
+          stroke="#38bdf8"
+          stroke-width="1.3"
+        />
+        <circle cx="13" cy="14" r="1.2" fill="#fff" />
+        <circle cx="27" cy="26" r="1" fill="#fff" />
+        <circle cx="25" cy="13" r="1.1" fill="#7dd3fc" />
+        <text
+          x="20"
+          y="23"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="8"
+          font-weight="700"
+          font-family="Space Grotesk, sans-serif"
+          letter-spacing="0.6"
+        >
+          JPL
+        </text>
+      </svg>
+    </div>
+    <div class="leading-tight">
+      <div
+        class="font-['Space_Grotesk'] text-[15px] sm:text-base font-bold tracking-[0.14em] text-white group-hover:text-cyan-300 transition-colors"
+      >
+        ORBITAL WATCH
+      </div>
+      <div class="text-[9px] font-mono tracking-[0.26em] text-sky-300/75 uppercase">
+        DEFENSA PLANETARIA
+      </div>
+    </div>
+  </a>
+
+  <!-- Primary Navigation -->
+  <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1 lg:gap-2 h-full">
+    {
+      navLinks.map((item) => {
+        const isActive = activeTab === item.id;
+        return (
+          <a
+            href={item.href}
+            aria-current={isActive ? 'page' : undefined}
+            class:list={[
+              'relative h-full px-3 lg:px-4 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] transition-colors',
+              isActive
+                ? 'text-cyan-300'
+                : 'text-slate-400 hover:text-slate-100',
+            ]}
+          >
+            <span>{item.label}</span>
+            {'badge' in item && item.badge && (
+              <span
+                class="w-1.5 h-1.5 rounded-full bg-orange-500 shadow-[0_0_8px_#ff7a1a] animate-pulse-live"
+                title={`${activeAlertsCount} alertas activas`}
+              />
+            )}
+            {isActive && (
+              <span class="absolute bottom-0 left-2 right-2 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_10px_#00d4ff]" />
+            )}
+          </a>
+        );
+      })
+    }
+  </nav>
+
+  <!-- Right Controls: Search + Alerts + JPL Badge -->
+  <div class="flex items-center gap-2 sm:gap-3">
+    <!-- Global Asteroid Search -->
+    <div class="relative w-40 sm:w-56 lg:w-64" data-global-search>
+      <svg
+        class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input
+        id="global-asteroid-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Buscar asteroide..."
+        aria-label="Buscar asteroide por nombre o designación"
+        class="w-full h-8 pl-8 pr-3 rounded-md bg-[#0b1528]/90 border border-sky-400/20 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60 focus:ring-1 focus:ring-cyan-400/30 transition-all"
+      />
+      <div
+        id="global-search-results"
+        class="hidden absolute right-0 top-10 w-72 max-h-72 overflow-y-auto custom-scroll rounded-lg hud-panel p-1.5 z-50"
+      >
+      </div>
+    </div>
+
+    <!-- Alert Bell -->
+    <a
+      href="/alertas"
+      aria-label={`Ver alertas (${activeAlertsCount} activas)`}
+      class="relative w-8 h-8 rounded-md border border-sky-400/15 bg-[#0b1528]/70 hover:border-cyan-400/40 flex items-center justify-center text-slate-300 hover:text-cyan-300 transition-colors"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </svg>
+      {
+        activeAlertsCount > 0 && (
+          <span class="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-orange-500 text-[9px] font-bold text-slate-950 flex items-center justify-center shadow-[0_0_8px_#ff7a1a]">
+            {activeAlertsCount}
+          </span>
+        )
+      }
+    </a>
+
+    <!-- CNEOS / JPL Source Pill -->
+    <div
+      class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-sky-400/15 bg-[#0a1426]/80 text-[10px] font-mono tracking-wider text-slate-300"
+      title="Fuente oficial: NASA JPL Center for Near-Earth Object Studies"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+      <span>CNEOS / JPL</span>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile Navigation Bar -->
+<nav
+  aria-label="Navegación móvil"
+  class="md:hidden relative z-30 flex items-center justify-around border-b border-sky-400/15 bg-[#060d1b]/95 px-2 py-1.5 text-[10px] font-semibold tracking-[0.12em]"
+>
+  {
+    navLinks.map((item) => {
+      const isActive = activeTab === item.id;
+      return (
+        <a
+          href={item.href}
+          class:list={[
+            'px-2 py-1 rounded transition-colors flex items-center gap-1',
+            isActive ? 'text-cyan-300 bg-cyan-400/10' : 'text-slate-400',
+          ]}
+        >
+          <span>{item.label}</span>
+          {'badge' in item && item.badge && (
+            <span class="w-1.5 h-1.5 rounded-full bg-orange-500" />
+          )}
+        </a>
+      );
+    })
+  }
+</nav>
+
+<script define:vars={{ searchItems }}>
+  const input = document.getElementById('global-asteroid-search');
+  const resultsBox = document.getElementById('global-search-results');
+
+  if (input && resultsBox) {
+    let items = Array.isArray(searchItems) ? searchItems : [];
+
+    async function ensureItems() {
+      if (items.length > 0) return items;
+      try {
+        const res = await fetch('/api/asteroids.json');
+        const data = await res.json();
+        items = (data.asteroids || []).map((a) => ({
+          slug: a.slug,
+          displayName: a.displayName,
+          distanceMillionKm: a.distanceMillionKm,
+          riskLevel: a.riskLevel,
+        }));
+      } catch {
+        items = [];
+      }
+      return items;
+    }
+
+    function renderResults(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        resultsBox.classList.add('hidden');
+        resultsBox.innerHTML = '';
+        return;
+      }
+
+      const matches = items
+        .filter((it) => it.displayName.toLowerCase().includes(q) || it.slug.includes(q))
+        .slice(0, 8);
+
+      if (matches.length === 0) {
+        resultsBox.innerHTML =
+          '<div class="px-3 py-2 text-xs text-slate-400">Sin resultados para "' +
+          q.replace(/</g, '&lt;') +
+          '"</div>';
+        resultsBox.classList.remove('hidden');
+        return;
+      }
+
+      resultsBox.innerHTML = matches
+        .map(
+          (m) => `
+          <a
+            href="/asteroide/${m.slug}"
+            data-search-slug="${m.slug}"
+            class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md hover:bg-sky-400/15 transition-colors text-xs"
+          >
+            <div>
+              <div class="font-semibold text-slate-100">${m.displayName}</div>
+              <div class="text-[10px] font-mono text-sky-300/80">${Number(m.distanceMillionKm).toFixed(1)} M km</div>
+            </div>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider ${
+              m.riskLevel === 'VIGILANCIA' ? 'badge-vigilancia' : 'badge-bajo'
+            }">${m.riskLevel}</span>
+          </a>
+        `
+        )
+        .join('');
+
+      resultsBox.classList.remove('hidden');
+
+      // On Vista Global, intercept click to select on the 3D globe directly
+      if (window.location.pathname === '/') {
+        resultsBox.querySelectorAll('a[data-search-slug]').forEach((el) => {
+          el.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            const slug = el.getAttribute('data-search-slug');
+            window.dispatchEvent(new CustomEvent('orbital:select-asteroid', { detail: { slug, focus: true } }));
+            resultsBox.classList.add('hidden');
+            input.value = '';
+          });
+        });
+      }
+    }
+
+    input.addEventListener('focus', () => {
+      ensureItems();
+    });
+
+    input.addEventListener('input', async (e) => {
+      await ensureItems();
+      renderResults(e.target.value);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-global-search]')) {
+        resultsBox.classList.add('hidden');
+      }
+    });
+  }
+</script>

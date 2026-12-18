@@ -1,0 +1,24 @@
+{
+  "name": "orbital-watch",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Orbital Watch — Defensa Planetaria: mapa 3D interactivo de asteroides cercanos a la Tierra con datos de NASA JPL CNEOS.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.2.1",
+    "@tailwindcss/vite": "^4.0.0",
+    "astro": "^5.5.0",
+    "tailwindcss": "^4.0.0",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/three": "^0.174.0",
+    "typescript": "^5.8.0"
+  }
+}

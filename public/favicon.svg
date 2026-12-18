@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#050a14"/>
+  <circle cx="32" cy="32" r="15" fill="url(#earth)" stroke="#38bdf8" stroke-width="1.5"/>
+  <ellipse cx="32" cy="32" rx="26" ry="11" transform="rotate(-24 32 32)" stroke="#00d4ff" stroke-width="1.8" stroke-opacity="0.85"/>
+  <ellipse cx="32" cy="32" rx="23" ry="9" transform="rotate(28 32 32)" stroke="#ff7a1a" stroke-width="1.5" stroke-dasharray="4 3" stroke-opacity="0.9"/>
+  <circle cx="52" cy="23" r="3.5" fill="#ff7a1a"/>
+  <circle cx="13" cy="40" r="2.5" fill="#00d4ff"/>
+  <defs>
+    <radialGradient id="earth" cx="0.35" cy="0.35" r="0.7">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#0c4a6e"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </radialGradient>
+  </defs>
+</svg>

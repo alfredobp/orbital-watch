@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TopNav from '../components/TopNav.astro';
+import { getAsteroidDataset } from '../lib/nasa-jpl';
+import {
+  formatDistanceLd,
+  formatDistanceMillionKm,
+  formatVelocityKmS,
+} from '../lib/orbital-math';
+
+const { stats, asteroids } = await getAsteroidDataset();
+const alertAsteroids = asteroids.filter((a) => a.riskLevel === 'VIGILANCIA');
+
+const searchItems = asteroids.map((a) => ({
+  slug: a.slug,
+  displayName: a.displayName,
+  distanceMillionKm: a.distanceMillionKm,
+  riskLevel: a.riskLevel,
+}));
+---
+
+<BaseLayout
+  title="Alertas de Defensa Planetaria y Vigilancia NASA Sentry | Orbital Watch"
+  description={`Panel de alertas activas de asteroides en vigilancia especial (${alertAsteroids.length} objetos) cruzando NASA JPL Sentry y aproximaciones cercanas menores a 15 Distancias Lunares.`}
+  canonicalPath="/alertas"
+>
+  <TopNav activeTab="alertas" activeAlertsCount={stats.activeAlerts} searchItems={searchItems} />
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <div class="inline-flex items-center gap-2 text-[11px] font-mono tracking-[0.22em] text-orange-400 uppercase mb-1">
+          <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse-live"></span>
+          DEFENSA PLANETARIA · NASA JPL SENTRY &amp; CNEOS
+        </div>
+        <h1 class="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold text-white">
+          Alertas y Objetos en Vigilancia Especial
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Asteroides monitorizados por NASA JPL Sentry o bajo criterio oficial PHA (diámetro ≥ 140 m y distancia ≤ 0.05 AU / 19.5 DL).
+        </p>
+      </div>
+
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 text-xs font-mono tracking-wider transition-all self-start"
+      >
+        <span>← VER EN GLOBO 3D</span>
+      </a>
+    </div>
+
+    <!-- Summary KPI Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <div class="rounded-xl hud-panel p-4 border-orange-500/30">
+        <div class="text-[10px] font-mono tracking-[0.18em] text-slate-400 uppercase">
+          ALERTAS ACTIVAS (±30 DÍAS)
+        </div>
+        <div class="font-['Space_Grotesk'] text-3xl font-bold text-orange-400 mt-1">
+          {alertAsteroids.length}
+        </div>
+      </div>
+      <div class="rounded-xl hud-panel p-4">
+        <div class="text-[10px] font-mono tracking-[0.18em] text-slate-400 uppercase">
+          CATÁLOGO SENTRY GLOBAL
+        </div>
+        <div class="font-['Space_Grotesk'] text-3xl font-bold text-white mt-1">
+          {stats.sentryCatalogTotal.toLocaleString('en-US')}
+        </div>
+      </div>
+      <div class="rounded-xl hud-panel p-4">
+        <div class="text-[10px] font-mono tracking-[0.18em] text-slate-400 uppercase">
+          NIVEL DE RIESGO GLOBAL
+        </div>
+        <div class="mt-2">
+          <span
+            class:list={[
+              'px-2.5 py-1 rounded text-xs font-mono font-bold tracking-wider',
+              stats.globalRisk === 'BAJO' ? 'badge-bajo' : 'badge-vigilancia',
+            ]}
+          >
+            {stats.globalRisk}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Cards -->
+    {
+      alertAsteroids.length === 0 ? (
+        <div class="rounded-xl hud-panel p-8 text-center text-slate-400">
+          No hay objetos en vigilancia especial en la ventana actual de ±30 días.
+        </div>
+      ) : (
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {alertAsteroids.map((ast) => (
+            <article class="rounded-xl hud-panel p-5 border-orange-500/30 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <a
+                    href={`/asteroide/${ast.slug}`}
+                    class="font-['Space_Grotesk'] text-lg font-bold text-white hover:text-orange-300 transition-colors"
+                  >
+                    {ast.displayName}
+                  </a>
+                  <div class="text-[11px] font-mono text-slate-400 mt-0.5">
+                    {ast.closeApproachFormatted} · {ast.isSentry ? 'Monitorizado NASA Sentry' : 'Criterio PHA (≥ 140 m y ≤ 0.05 AU)'}
+                  </div>
+                </div>
+                <span class="badge-vigilancia px-2 py-0.5 rounded text-[10px] font-mono font-semibold tracking-wider">
+                  VIGILANCIA
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-xs font-mono">
+                <div class="rounded-lg bg-[#091224] p-2.5 border border-orange-500/15">
+                  <div class="text-[9px] text-slate-400">DISTANCIA</div>
+                  <div class="text-white font-semibold mt-0.5">
+                    {formatDistanceMillionKm(ast.distanceKm)}
+                  </div>
+                  <div class="text-[10px] text-orange-300/80">
+                    {formatDistanceLd(ast.distanceLd)}
+                  </div>
+                </div>
+                <div class="rounded-lg bg-[#091224] p-2.5 border border-orange-500/15">
+                  <div class="text-[9px] text-slate-400">VELOCIDAD</div>
+                  <div class="text-white font-semibold mt-0.5">
+                    {formatVelocityKmS(ast.velocityKmS)}
+                  </div>
+                </div>
+                <div class="rounded-lg bg-[#091224] p-2.5 border border-orange-500/15">
+                  <div class="text-[9px] text-slate-400">TAMAÑO</div>
+                  <div class="text-white font-semibold mt-0.5 truncate">{ast.diameterLabel}</div>
+                </div>
+              </div>
+
+              {ast.sentry && (
+                <div class="rounded-lg bg-orange-500/8 border border-orange-500/25 p-3 text-[11px] font-mono grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div>
+                    <span class="text-slate-400 block text-[9px]">ESCALA TURÍN</span>
+                    <span class="text-orange-300 font-bold">{ast.sentry.torinoMax}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[9px]">ESCALA PALERMO</span>
+                    <span class="text-orange-300 font-bold">{ast.sentry.palermoMax.toFixed(2)}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[9px]">VENTANA SENTRY</span>
+                    <span class="text-slate-200">{ast.sentry.impactRange}</span>
+                  </div>
+                </div>
+              )}
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <a
+                  href={ast.jplUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-[11px] font-mono text-slate-400 hover:text-slate-200 underline underline-offset-4"
+                >
+                  JPL SBDB ↗
+                </a>
+                <div class="flex items-center gap-2">
+                  <a
+                    href={`/?select=${ast.slug}`}
+                    class="px-3 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-200 text-xs font-medium transition-colors"
+                  >
+                    Ver trayectoria
+                  </a>
+                  <a
+                    href={`/asteroide/${ast.slug}`}
+                    class="px-3 py-1.5 rounded-lg bg-[#0d1c36] hover:bg-[#142a4f] border border-sky-400/25 text-slate-100 text-xs font-medium transition-colors"
+                  >
+                    Más datos →
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )
+    }
+  </main>
+</BaseLayout>

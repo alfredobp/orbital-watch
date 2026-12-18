@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TopNav from '../components/TopNav.astro';
+import GlobalViewHUD from '../components/GlobalViewHUD.astro';
+import AsteroidSidebar from '../components/AsteroidSidebar.astro';
+import { getAsteroidDataset } from '../lib/nasa-jpl';
+
+const dataset = await getAsteroidDataset();
+const { stats, asteroids } = dataset;
+
+const searchItems = asteroids.map((a) => ({
+  slug: a.slug,
+  displayName: a.displayName,
+  distanceMillionKm: a.distanceMillionKm,
+  riskLevel: a.riskLevel,
+}));
+---
+
+<BaseLayout
+  title="Orbital Watch — Mapa 3D de Asteroides Cercanos a la Tierra (NASA JPL)"
+  description={`Visualiza en 3D los ${asteroids.length} asteroides cercanos a la Tierra rastreados con datos oficiales de NASA JPL CNEOS: trayectorias, distancias mínimas, velocidades y alertas de defensa planetaria.`}
+  canonicalPath="/"
+  fullViewport={true}
+>
+  <TopNav
+    activeTab="global"
+    activeAlertsCount={stats.activeAlerts}
+    searchItems={searchItems}
+  />
+
+  <main class="relative flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
+    <!-- 3D Globe Interactive Viewport -->
+    <section
+      aria-label="Globo terráqueo 3D con trayectorias de asteroides"
+      class="relative flex-1 min-h-[520px] lg:min-h-0 overflow-hidden bg-[radial-gradient(circle_at_45%_50%,#0c1f3f_0%,#050b16_60%,#02050c_100%)]"
+    >
+      <!-- WebGL Canvas Host -->
+      <div id="globe-canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+      <!-- Projected 3D-to-2D Floating Asteroid Labels -->
+      <div
+        id="globe-labels-layer"
+        class="pointer-events-none absolute inset-0 overflow-hidden z-10"
+      >
+      </div>
+
+      <!-- Left & Bottom Mission Control HUD -->
+      <GlobalViewHUD stats={stats} />
+
+      <!-- Floating Re-open Sidebar Button (shown when right panel is collapsed) -->
+      <button
+        type="button"
+        id="btn-expand-sidebar"
+        aria-label="Mostrar panel de asteroides"
+        title="Mostrar panel de asteroides"
+        class="hidden absolute top-4 right-4 z-30 items-center gap-2 px-3 py-2 rounded-lg hud-panel hover:border-cyan-400/55 text-xs font-mono tracking-wider text-cyan-200 hover:text-white transition-all cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        <span>ASTEROIDES</span>
+      </button>
+    </section>
+
+    <!-- Right Asteroid Panel -->
+    <AsteroidSidebar stats={stats} asteroids={asteroids} />
+  </main>
+
+  <!-- Serialized initial dataset for zero-latency client hydration -->
+  <script
+    id="orbital-initial-data"
+    type="application/json"
+    set:html={JSON.stringify(asteroids)}
+  ></script>
+
+  <script>
+    import { initMissionControl } from '../scripts/mission-control';
+    import type { AsteroidApproach } from '../lib/types';
+
+    const dataEl = document.getElementById('orbital-initial-data');
+    if (dataEl?.textContent) {
+      try {
+        const parsed = JSON.parse(dataEl.textContent) as AsteroidApproach[];
+        initMissionControl(parsed);
+      } catch (err) {
+        console.error('[OrbitalWatch] Error inicializando la vista 3D:', err);
+      }
+    }
+  </script>
+</BaseLayout>
