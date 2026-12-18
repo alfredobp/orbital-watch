@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { AsteroidApproach } from '../lib/types';
+import { withBase } from '../lib/url';
 import { createAsteroidMesh } from './asteroid-mesh';
 
 export interface GlobeCallbacks {
@@ -203,18 +204,18 @@ export class OrbitalGlobeScene {
   private setupEarth(): void {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
-    const dayMap = this.textureLoader.load('/textures/earth-day.jpg');
+    const dayMap = this.textureLoader.load(withBase('/textures/earth-day.jpg'));
     dayMap.colorSpace = THREE.SRGBColorSpace;
     dayMap.anisotropy = maxAniso;
 
-    const nightMap = this.textureLoader.load('/textures/earth-night.jpg');
+    const nightMap = this.textureLoader.load(withBase('/textures/earth-night.jpg'));
     nightMap.colorSpace = THREE.SRGBColorSpace;
     nightMap.anisotropy = maxAniso;
 
-    const specMap = this.textureLoader.load('/textures/earth-spec.jpg');
+    const specMap = this.textureLoader.load(withBase('/textures/earth-spec.jpg'));
     specMap.anisotropy = maxAniso;
 
-    const cloudsMap = this.textureLoader.load('/textures/earth-clouds.png');
+    const cloudsMap = this.textureLoader.load(withBase('/textures/earth-clouds.png'));
     cloudsMap.colorSpace = THREE.SRGBColorSpace;
     cloudsMap.anisotropy = maxAniso;
 
@@ -345,7 +346,7 @@ export class OrbitalGlobeScene {
   }
 
   private setupMoon(): void {
-    const moonMap = this.textureLoader.load('/textures/moon.jpg');
+    const moonMap = this.textureLoader.load(withBase('/textures/moon.jpg'));
     moonMap.colorSpace = THREE.SRGBColorSpace;
     moonMap.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
 

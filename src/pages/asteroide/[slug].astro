@@ -8,6 +8,7 @@ import {
   formatVelocityKmH,
   formatVelocityKmS,
 } from '../../lib/orbital-math';
+import { withBase } from '../../lib/url';
 import type { AsteroidApproach } from '../../lib/types';
 
 export async function getStaticPaths() {
@@ -57,9 +58,9 @@ const pageDescription = `Datos oficiales NASA JPL del asteroide ${asteroid.displ
   <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
     <!-- Breadcrumbs -->
     <nav aria-label="Ruta de navegación" class="text-xs font-mono text-slate-400 mb-5 flex items-center gap-2">
-      <a href="/" class="hover:text-cyan-300 transition-colors">Vista Global</a>
+      <a href={withBase('/')} class="hover:text-cyan-300 transition-colors">Vista Global</a>
       <span>/</span>
-      <a href="/catalogo" class="hover:text-cyan-300 transition-colors">Catálogo</a>
+      <a href={withBase('/catalogo')} class="hover:text-cyan-300 transition-colors">Catálogo</a>
       <span>/</span>
       <span class="text-slate-200">{asteroid.displayName}</span>
     </nav>
@@ -95,7 +96,7 @@ const pageDescription = `Datos oficiales NASA JPL del asteroide ${asteroid.displ
 
         <div class="flex flex-wrap items-center gap-3 pt-1">
           <a
-            href={`/?select=${asteroid.slug}`}
+            href={withBase(`/?select=${asteroid.slug}`)}
             class="px-4 py-2.5 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/45 text-cyan-200 text-xs font-semibold tracking-wide inline-flex items-center gap-2 transition-all"
           >
             <span>Ver trayectoria en Globo 3D</span>
@@ -221,7 +222,7 @@ const pageDescription = `Datos oficiales NASA JPL del asteroide ${asteroid.displ
         <h2 class="font-['Space_Grotesk'] text-lg font-bold text-white">
           Otros asteroides cercanos rastreados
         </h2>
-        <a href="/catalogo" class="text-xs font-mono text-cyan-300 hover:text-cyan-200">
+        <a href={withBase('/catalogo')} class="text-xs font-mono text-cyan-300 hover:text-cyan-200">
           Ver catálogo completo →
         </a>
       </div>
@@ -230,7 +231,7 @@ const pageDescription = `Datos oficiales NASA JPL del asteroide ${asteroid.displ
         {
           related.map((rel) => (
             <a
-              href={`/asteroide/${rel.slug}`}
+              href={withBase(`/asteroide/${rel.slug}`)}
               class="rounded-xl hud-panel-subtle hover:border-cyan-400/40 p-3.5 flex items-center justify-between gap-2 transition-all"
             >
               <div>

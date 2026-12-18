@@ -1,5 +1,6 @@
 import type { AsteroidApproach } from '../lib/types';
 import { formatDistanceMillionKm, formatVelocityKmS } from '../lib/orbital-math';
+import { withBase } from '../lib/url';
 import { OrbitalGlobeScene } from './globe-scene';
 import { MiniAsteroidPreview } from './mini-asteroid';
 
@@ -78,7 +79,7 @@ export function initMissionControl(asteroids: AsteroidApproach[]): void {
     if (detailVelocity) detailVelocity.textContent = formatVelocityKmS(ast.velocityKmS);
     if (detailDiameter) detailDiameter.textContent = ast.diameterLabel;
     if (detailDate) detailDate.textContent = ast.closeApproachFormatted;
-    if (btnMoreData) btnMoreData.href = `/asteroide/${ast.slug}`;
+    if (btnMoreData) btnMoreData.href = withBase(`/asteroide/${ast.slug}`);
 
     if (detailBadge) {
       detailBadge.textContent = ast.riskLevel;

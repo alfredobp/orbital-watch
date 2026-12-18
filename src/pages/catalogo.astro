@@ -8,6 +8,7 @@ import {
   formatVelocityKmH,
   formatVelocityKmS,
 } from '../lib/orbital-math';
+import { withBase } from '../lib/url';
 
 const { stats, asteroids } = await getAsteroidDataset();
 const searchItems = asteroids.map((a) => ({
@@ -41,7 +42,7 @@ const searchItems = asteroids.map((a) => ({
       </div>
 
       <a
-        href="/"
+        href={withBase('/')}
         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 text-xs font-mono tracking-wider transition-all self-start"
       >
         <span>← VOLVER AL GLOBO 3D</span>
@@ -119,7 +120,7 @@ const searchItems = asteroids.map((a) => ({
                   >
                     <td class="py-3 px-4">
                       <a
-                        href={`/asteroide/${ast.slug}`}
+                        href={withBase(`/asteroide/${ast.slug}`)}
                         class="font-semibold text-white hover:text-cyan-300 transition-colors block"
                       >
                         {ast.displayName}
@@ -161,13 +162,13 @@ const searchItems = asteroids.map((a) => ({
                     <td class="py-3 px-4 text-right whitespace-nowrap">
                       <div class="inline-flex items-center gap-2">
                         <a
-                          href={`/?select=${ast.slug}`}
+                          href={withBase(`/?select=${ast.slug}`)}
                           class="px-2.5 py-1 rounded bg-cyan-400/12 hover:bg-cyan-400/25 border border-cyan-400/35 text-cyan-200 text-[11px] transition-colors"
                         >
                           Globo 3D
                         </a>
                         <a
-                          href={`/asteroide/${ast.slug}`}
+                          href={withBase(`/asteroide/${ast.slug}`)}
                           class="px-2.5 py-1 rounded bg-[#0d1c36] hover:bg-[#142a4f] border border-sky-400/20 text-slate-200 text-[11px] transition-colors"
                         >
                           Ficha →

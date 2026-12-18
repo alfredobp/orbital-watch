@@ -1,5 +1,6 @@
 ---
 import type { AsteroidApproach } from '../lib/types';
+import { withBase } from '../lib/url';
 
 interface Props {
   activeTab: 'global' | 'seguimiento' | 'catalogo' | 'alertas' | 'detalle';
@@ -8,12 +9,13 @@ interface Props {
 }
 
 const { activeTab, activeAlertsCount, searchItems = [] } = Astro.props;
+const baseUrl = withBase('/');
 
 const navLinks = [
-  { id: 'global', label: 'VISTA GLOBAL', href: '/' },
-  { id: 'seguimiento', label: 'SEGUIMIENTO', href: '/seguimiento' },
-  { id: 'catalogo', label: 'CATÁLOGO', href: '/catalogo' },
-  { id: 'alertas', label: 'ALERTAS', href: '/alertas', badge: activeAlertsCount > 0 },
+  { id: 'global', label: 'VISTA GLOBAL', href: withBase('/') },
+  { id: 'seguimiento', label: 'SEGUIMIENTO', href: withBase('/seguimiento') },
+  { id: 'catalogo', label: 'CATÁLOGO', href: withBase('/catalogo') },
+  { id: 'alertas', label: 'ALERTAS', href: withBase('/alertas'), badge: activeAlertsCount > 0 },
 ] as const;
 ---
 
@@ -21,7 +23,7 @@ const navLinks = [
   class="relative z-40 h-14 shrink-0 border-b border-sky-400/15 bg-[#060d1b]/90 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3"
 >
   <!-- Brand -->
-  <a href="/" class="flex items-center gap-2.5 group shrink-0">
+  <a href={withBase('/')} class="flex items-center gap-2.5 group shrink-0">
     <div
       class="relative w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-br from-[#0b3d91] via-[#092a66] to-[#04122e] border border-sky-400/35 shadow-[0_0_15px_rgba(0,212,255,0.25)]"
     >
@@ -134,7 +136,7 @@ const navLinks = [
 
     <!-- Alert Bell -->
     <a
-      href="/alertas"
+      href={withBase('/alertas')}
       aria-label={`Ver alertas (${activeAlertsCount} activas)`}
       class="relative w-8 h-8 rounded-md border border-sky-400/15 bg-[#0b1528]/70 hover:border-cyan-400/40 flex items-center justify-center text-slate-300 hover:text-cyan-300 transition-colors"
     >
@@ -188,7 +190,7 @@ const navLinks = [
   }
 </nav>
 
-<script define:vars={{ searchItems }}>
+<script define:vars={{ searchItems, baseUrl }}>
   const input = document.getElementById('global-asteroid-search');
   const resultsBox = document.getElementById('global-search-results');
 
@@ -198,7 +200,7 @@ const navLinks = [
     async function ensureItems() {
       if (items.length > 0) return items;
       try {
-        const res = await fetch('/api/asteroids.json');
+        const res = await fetch(`${baseUrl}api/asteroids.json`);
         const data = await res.json();
         items = (data.asteroids || []).map((a) => ({
           slug: a.slug,
@@ -237,7 +239,7 @@ const navLinks = [
         .map(
           (m) => `
           <a
-            href="/asteroide/${m.slug}"
+            href="${baseUrl}asteroide/${m.slug}"
             data-search-slug="${m.slug}"
             class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md hover:bg-sky-400/15 transition-colors text-xs"
           >
@@ -256,7 +258,9 @@ const navLinks = [
       resultsBox.classList.remove('hidden');
 
       // On Vista Global, intercept click to select on the 3D globe directly
-      if (window.location.pathname === '/') {
+      const normPath = window.location.pathname.replace(/\/$/, '') || '/';
+      const normBase = baseUrl.replace(/\/$/, '') || '/';
+      if (normPath === normBase) {
         resultsBox.querySelectorAll('a[data-search-slug]').forEach((el) => {
           el.addEventListener('click', (ev) => {
             ev.preventDefault();

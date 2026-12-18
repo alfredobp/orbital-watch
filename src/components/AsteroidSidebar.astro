@@ -6,6 +6,7 @@ import {
   formatVelocityKmH,
   formatVelocityKmS,
 } from '../lib/orbital-math';
+import { withBase } from '../lib/url';
 
 interface Props {
   stats: DashboardStats;
@@ -351,7 +352,7 @@ const peakIdx = coords.reduce(
 
           <a
             id="btn-more-data"
-            href={`/asteroide/${initialSelected.slug}`}
+            href={withBase(`/asteroide/${initialSelected.slug}`)}
             class="h-8 rounded-lg bg-[#0d1b34] hover:bg-[#13264a] border border-sky-400/25 hover:border-sky-400/50 text-slate-100 text-xs font-medium flex items-center justify-center gap-1 transition-all"
           >
             <span>Más datos</span>
