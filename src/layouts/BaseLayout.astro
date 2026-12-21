@@ -10,7 +10,7 @@ interface Props {
   ogType?: 'website' | 'article';
   fullViewport?: boolean;
 }
-
+  
 const {
   title,
   description,
@@ -69,5 +69,14 @@ const ogImageUrl = `${siteBase}${faviconHref}`;
   >
     <slot />
     {!fullViewport && <SiteFooter />}
+
+    <!-- Cloudflare Web Analytics -->
+    <script
+      is:inline
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "7d9dd63bd33a4cb284587f96861ed29c"}'
+    ></script>
+    <!-- End Cloudflare Web Analytics -->
   </body>
 </html>
