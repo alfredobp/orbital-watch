@@ -50,7 +50,7 @@ const peakIdx = coords.reduce(
 
 <aside
   id="asteroid-sidebar"
-  class="w-full lg:w-[375px] xl:w-[395px] shrink-0 h-auto lg:h-full border-t lg:border-t-0 lg:border-l border-sky-400/15 bg-[#060d1c]/92 backdrop-blur-xl flex flex-col overflow-hidden z-30 transition-all duration-300"
+  class="w-full lg:w-[375px] xl:w-[395px] shrink-0 h-auto lg:h-full border-t lg:border-t-0 lg:border-l border-sky-400/15 bg-[#060d1c]/92 backdrop-blur-xl flex flex-col overflow-y-auto custom-scroll z-30 transition-all duration-300"
 >
   <!-- Panel Header -->
   <div class="px-4 pt-3.5 pb-2.5 border-b border-sky-400/12 flex items-start justify-between gap-2">
@@ -113,7 +113,7 @@ const peakIdx = coords.reduce(
   <!-- Scrollable Asteroid List -->
   <div
     id="sidebar-asteroid-list"
-    class="flex-1 min-h-[190px] max-h-[260px] lg:max-h-none overflow-y-auto custom-scroll divide-y divide-sky-400/10 px-2 py-1.5"
+    class="flex-1 min-h-[140px] max-h-[210px] xl:max-h-[260px] overflow-y-auto custom-scroll divide-y divide-sky-400/10 px-2 py-1"
   >
     {
       featuredList.map((ast, idx) => {
@@ -189,8 +189,8 @@ const peakIdx = coords.reduce(
   </div>
 
   <!-- 7-Day Activity Area Chart -->
-  <div class="px-4 py-2.5 border-t border-sky-400/12 bg-[#071022]/85">
-    <div class="flex items-center justify-between mb-1.5">
+  <div class="px-4 py-2 border-t border-sky-400/12 bg-[#071022]/85 shrink-0">
+    <div class="flex items-center justify-between mb-1">
       <span class="text-[10px] font-mono tracking-[0.14em] text-slate-300 uppercase">
         ACTIVIDAD PRÓXIMOS 7 DÍAS
       </span>
@@ -205,7 +205,7 @@ const peakIdx = coords.reduce(
     <div class="relative">
       <svg
         viewBox={`0 0 ${chartW} ${chartH}`}
-        class="w-full h-[68px] overflow-visible"
+        class="w-full h-[54px] overflow-visible"
         role="img"
         aria-label="Gráfico de aproximaciones de asteroides en los próximos 7 días"
       >
@@ -280,9 +280,9 @@ const peakIdx = coords.reduce(
     initialSelected && (
       <div
         id="detail-card"
-        class="px-4 py-3 border-t border-sky-400/15 bg-gradient-to-b from-[#09152b]/95 to-[#050b18] transition-all duration-300"
+        class="px-4 py-2.5 border-t border-sky-400/15 bg-gradient-to-b from-[#09152b]/95 to-[#050b18] transition-all duration-300 shrink-0"
       >
-        <div class="flex items-start justify-between gap-2 mb-2">
+        <div class="flex items-start justify-between gap-2 mb-1.5">
           <div>
             <h2
               id="detail-name"
@@ -304,7 +304,7 @@ const peakIdx = coords.reduce(
         </div>
 
         <!-- Mini 3D Asteroid Preview Banner -->
-        <div class="relative h-[86px] rounded-lg overflow-hidden border border-sky-400/18 bg-[radial-gradient(circle_at_50%_50%,#10203a_0%,#040812_85%)] mb-2.5">
+        <div class="relative h-[68px] rounded-lg overflow-hidden border border-sky-400/18 bg-[radial-gradient(circle_at_50%_50%,#10203a_0%,#040812_85%)] mb-2">
           <div id="detail-asteroid-canvas" class="w-full h-full"></div>
           <div class="pointer-events-none absolute bottom-1.5 right-2 text-[9px] font-mono text-slate-400/80">
             MODELO 3D · <span id="detail-orbit-id">ORB {initialSelected.orbitId}</span>
