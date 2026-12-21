@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import SiteFooter from '../components/SiteFooter.astro';
 import { withBase } from '../lib/url';
 
 interface Props {
@@ -67,5 +68,6 @@ const ogImageUrl = `${siteBase}${faviconHref}`;
     ]}
   >
     <slot />
+    {!fullViewport && <SiteFooter />}
   </body>
 </html>

@@ -161,8 +161,92 @@ const navLinks = [
       <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
       <span>CNEOS / JPL</span>
     </div>
+
+    <!-- Author / Contact Button -->
+    <button
+      type="button"
+      id="btn-author-modal"
+      aria-label="Acerca del autor y contacto"
+      title="Alfredo Barragán — Contacto"
+      class="w-8 h-8 rounded-full border border-sky-400/25 bg-[#0b1528]/85 hover:border-cyan-400/60 hover:text-cyan-300 text-slate-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+      </svg>
+    </button>
   </div>
 </header>
+
+<!-- Author & Contact Modal -->
+<div
+  id="author-contact-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="author-modal-title"
+  class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+>
+  <div class="relative w-full max-w-md rounded-2xl hud-panel p-6 border-cyan-400/30">
+    <button
+      type="button"
+      id="btn-close-author-modal"
+      aria-label="Cerrar ventana de contacto"
+      class="absolute top-4 right-4 w-7 h-7 rounded-lg border border-sky-400/20 bg-[#081224] hover:border-cyan-400/50 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+
+    <div class="flex items-center gap-3.5 mb-4">
+      <div
+        class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500/25 to-sky-900/60 border border-cyan-400/50 flex items-center justify-center font-['Space_Grotesk'] font-bold text-cyan-200 text-base shadow-[0_0_16px_rgba(0,212,255,0.2)]"
+      >
+        AB
+      </div>
+      <div>
+        <h2 id="author-modal-title" class="font-['Space_Grotesk'] text-lg font-bold text-white leading-tight">
+          Alfredo Barragán
+        </h2>
+        <p class="text-xs font-mono text-cyan-300/90 mt-0.5">Desarrollador Fullstack</p>
+      </div>
+    </div>
+
+    <p class="text-xs text-slate-300 leading-relaxed mb-5">
+      Creador de <strong class="text-white">Orbital Watch</strong>, una aplicación interactiva en Astro, Vanilla TypeScript y Three.js conectada a las APIs públicas de NASA JPL CNEOS.
+    </p>
+
+    <div class="space-y-2.5">
+      <a
+        href="https://www.linkedin.com/in/alfredobp/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full px-3.5 py-2.5 rounded-lg bg-[#0b172e] hover:bg-[#102345] border border-sky-400/25 hover:border-cyan-400/50 flex items-center justify-between text-xs text-slate-100 transition-all"
+      >
+        <span class="font-medium">LinkedIn</span>
+        <span class="font-mono text-[11px] text-cyan-300">in/alfredobp ↗</span>
+      </a>
+
+      <a
+        href="https://github.com/alfredobp"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full px-3.5 py-2.5 rounded-lg bg-[#0b172e] hover:bg-[#102345] border border-sky-400/25 hover:border-cyan-400/50 flex items-center justify-between text-xs text-slate-100 transition-all"
+      >
+        <span class="font-medium">GitHub</span>
+        <span class="font-mono text-[11px] text-cyan-300">@alfredobp ↗</span>
+      </a>
+
+      <a
+        href="mailto:alfredobape@gmail.com"
+        class="w-full px-3.5 py-2.5 rounded-lg bg-cyan-400/12 hover:bg-cyan-400/22 border border-cyan-400/40 flex items-center justify-between text-xs text-cyan-100 transition-all"
+      >
+        <span class="font-medium">Email</span>
+        <span class="font-mono text-[11px] text-cyan-300">alfredobape@gmail.com</span>
+      </a>
+    </div>
+  </div>
+</div>
 
 <!-- Mobile Navigation Bar -->
 <nav
@@ -288,4 +372,26 @@ const navLinks = [
       }
     });
   }
+
+  // Author & Contact Modal toggle
+  const btnOpenAuthor = document.getElementById('btn-author-modal');
+  const btnCloseAuthor = document.getElementById('btn-close-author-modal');
+  const authorModal = document.getElementById('author-contact-modal');
+
+  function setAuthorModalOpen(open) {
+    if (!authorModal) return;
+    authorModal.classList.toggle('hidden', !open);
+    authorModal.classList.toggle('flex', open);
+  }
+
+  btnOpenAuthor?.addEventListener('click', () => setAuthorModalOpen(true));
+  btnCloseAuthor?.addEventListener('click', () => setAuthorModalOpen(false));
+  authorModal?.addEventListener('click', (e) => {
+    if (e.target === authorModal) setAuthorModalOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && authorModal && !authorModal.classList.contains('hidden')) {
+      setAuthorModalOpen(false);
+    }
+  });
 </script>

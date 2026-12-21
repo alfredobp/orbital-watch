@@ -149,3 +149,13 @@ Al ser un sitio **Astro SSG**, puedes desplegar la carpeta `dist/` en **Vercel**
   - [SBDB Close Approach Data (CAD) API](https://ssd-api.jpl.nasa.gov/doc/cad.html)
   - [Sentry: Earth Impact Monitoring API](https://ssd-api.jpl.nasa.gov/doc/sentry.html)
 - Texturas planetarias de dominio público / open-source (NASA Blue Marble, Black Marble y LRO).
+
+---
+
+## Autor y contacto
+
+**Alfredo Barragán** — Desarrollador Fullstack
+
+- LinkedIn: [linkedin.com/in/alfredobp](https://www.linkedin.com/in/alfredobp/)
+- GitHub: [github.com/alfredobp](https://github.com/alfredobp)
+- Email: [alfredobape@gmail.com](mailto:alfredobape@gmail.com)
