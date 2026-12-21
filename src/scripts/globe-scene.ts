@@ -82,6 +82,7 @@ export class OrbitalGlobeScene {
 
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
+  private pointerDownPos = { x: 0, y: 0 };
   private clock = new THREE.Clock();
   private rafId = 0;
   private resizeObserver: ResizeObserver;
@@ -137,6 +138,7 @@ export class OrbitalGlobeScene {
     this.populateAsteroids(asteroids.slice(0, 24));
 
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
+    this.renderer.domElement.addEventListener('pointerup', this.onPointerUp);
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(this.container);
 
@@ -666,12 +668,28 @@ export class OrbitalGlobeScene {
   }
 
   private onPointerDown = (event: PointerEvent): void => {
+    this.pointerDownPos = { x: event.clientX, y: event.clientY };
+  };
+
+  private onPointerUp = (event: PointerEvent): void => {
+    const dx = event.clientX - this.pointerDownPos.x;
+    const dy = event.clientY - this.pointerDownPos.y;
+    // Ignore camera orbit drags
+    if (Math.hypot(dx, dy) > 6) return;
+
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const clickTargets: THREE.Object3D[] = [this.moonMesh, ...this.tracked.map((t) => t.mesh)];
+    const clickTargets: THREE.Object3D[] = [];
+    if (this.moonMesh.visible) clickTargets.push(this.moonMesh);
+    for (const t of this.tracked) {
+      if (t.mesh.visible) {
+        clickTargets.push(t.mesh, t.markerDot);
+      }
+    }
+
     const hits = this.raycaster.intersectObjects(clickTargets, false);
     if (hits.length > 0) {
       const hitData = hits[0].object.userData;
@@ -789,6 +807,7 @@ export class OrbitalGlobeScene {
     cancelAnimationFrame(this.rafId);
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
+    this.renderer.domElement.removeEventListener('pointerup', this.onPointerUp);
     this.controls.dispose();
     this.renderer.dispose();
   }

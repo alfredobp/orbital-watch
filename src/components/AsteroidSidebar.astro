@@ -278,7 +278,10 @@ const peakIdx = coords.reduce(
   <!-- Selected Asteroid Detail Card -->
   {
     initialSelected && (
-      <div class="px-4 py-3 border-t border-sky-400/15 bg-gradient-to-b from-[#09152b]/95 to-[#050b18]">
+      <div
+        id="detail-card"
+        class="px-4 py-3 border-t border-sky-400/15 bg-gradient-to-b from-[#09152b]/95 to-[#050b18] transition-all duration-300"
+      >
         <div class="flex items-start justify-between gap-2 mb-2">
           <div>
             <h2

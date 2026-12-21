@@ -42,11 +42,37 @@ export function initMissionControl(asteroids: AsteroidApproach[]): void {
     );
   }
 
+  // Collapsible Right Sidebar helpers
+  const sidebarEl = document.getElementById('asteroid-sidebar');
+  const btnCollapse = document.getElementById('btn-collapse-sidebar');
+  const btnExpand = document.getElementById('btn-expand-sidebar');
+  const detailCard = document.getElementById('detail-card');
+
+  function setSidebarCollapsed(collapsed: boolean): void {
+    if (!sidebarEl) return;
+    sidebarEl.classList.toggle('hidden', collapsed);
+    btnCollapse?.setAttribute('aria-expanded', String(!collapsed));
+    if (btnExpand) {
+      btnExpand.classList.toggle('hidden', !collapsed);
+      btnExpand.classList.toggle('inline-flex', collapsed);
+    }
+  }
+
+  function highlightDetailCard(): void {
+    if (!detailCard) return;
+    detailCard.classList.add('ring-1', 'ring-cyan-400/75', 'bg-cyan-950/35');
+    window.setTimeout(() => {
+      detailCard.classList.remove('ring-1', 'ring-cyan-400/75', 'bg-cyan-950/35');
+    }, 750);
+  }
+
   // Initialize main 3D Globe
   const hudGizmo = document.getElementById('hud-gizmo');
   const globe = new OrbitalGlobeScene(globeContainer, labelsLayer, asteroids, {
     onSelectAsteroid: (slug) => {
+      setSidebarCollapsed(false);
       selectAsteroid(slug, false);
+      highlightDetailCard();
     },
     onCameraRotate: (q) => {
       if (hudGizmo) {
@@ -113,7 +139,9 @@ export function initMissionControl(asteroids: AsteroidApproach[]): void {
   window.addEventListener('orbital:select-asteroid', (ev) => {
     const customEv = ev as CustomEvent<{ slug: string; focus?: boolean }>;
     if (customEv.detail?.slug) {
+      setSidebarCollapsed(false);
       selectAsteroid(customEv.detail.slug, Boolean(customEv.detail.focus));
+      highlightDetailCard();
     }
   });
 
@@ -152,21 +180,7 @@ export function initMissionControl(asteroids: AsteroidApproach[]): void {
   document.getElementById('btn-zoom-out')?.addEventListener('click', () => globe.zoomBy(1.22));
   document.getElementById('btn-reset-view')?.addEventListener('click', () => globe.resetView());
 
-  // Collapsible Right Sidebar
-  const sidebarEl = document.getElementById('asteroid-sidebar');
-  const btnCollapse = document.getElementById('btn-collapse-sidebar');
-  const btnExpand = document.getElementById('btn-expand-sidebar');
-
-  function setSidebarCollapsed(collapsed: boolean): void {
-    if (!sidebarEl) return;
-    sidebarEl.classList.toggle('hidden', collapsed);
-    btnCollapse?.setAttribute('aria-expanded', String(!collapsed));
-    if (btnExpand) {
-      btnExpand.classList.toggle('hidden', !collapsed);
-      btnExpand.classList.toggle('inline-flex', collapsed);
-    }
-  }
-
+  // Collapsible Right Sidebar buttons
   btnCollapse?.addEventListener('click', () => setSidebarCollapsed(true));
   btnExpand?.addEventListener('click', () => setSidebarCollapsed(false));
 
