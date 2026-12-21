@@ -244,19 +244,34 @@ function buildStats(
 
     const now = new Date();
     const nowMs = now.getTime();
+    const todayIso = formatDateIso(now);
     const minDate = formatDateIso(new Date(nowMs - 30 * 86_400_000));
     const maxDate = formatDateIso(new Date(nowMs + 30 * 86_400_000));
 
-    const cadUrl =
-      `https://ssd-api.jpl.nasa.gov/cad.api?date-min=${minDate}&date-max=${maxDate}` +
-      `&dist-max=0.35&body=Earth&diameter=true&fullname=true&sort=date&limit=200`;
+    const cadUpcomingUrl =
+      `https://ssd-api.jpl.nasa.gov/cad.api?date-min=${todayIso}&date-max=${maxDate}` +
+      `&dist-max=0.35&body=Earth&diameter=true&fullname=true&sort=date&limit=150`;
+    const cadPastUrl =
+      `https://ssd-api.jpl.nasa.gov/cad.api?date-min=${minDate}&date-max=${todayIso}` +
+      `&dist-max=0.35&body=Earth&diameter=true&fullname=true&sort=-date&limit=100`;
     const sentryUrl = 'https://ssd-api.jpl.nasa.gov/sentry.api';
 
     try {
-      const [cadRes, sentryRes] = await Promise.all([
-        fetchJsonWithTimeout<JplCadResponse>(cadUrl, 12000),
+      const [cadUpcomingRes, cadPastRes, sentryRes] = await Promise.all([
+        fetchJsonWithTimeout<JplCadResponse>(cadUpcomingUrl, 12000),
+        fetchJsonWithTimeout<JplCadResponse>(cadPastUrl, 12000).catch(() => null),
         fetchJsonWithTimeout<JplSentryResponse>(sentryUrl, 12000).catch(() => null),
       ]);
+
+      const mergedRows: Array<Array<string | null>> = [
+        ...(cadUpcomingRes.data || []),
+        ...(cadPastRes?.data || []),
+      ];
+      const cadRes: JplCadResponse = {
+        count: mergedRows.length,
+        fields: cadUpcomingRes.fields || cadPastRes?.fields || [],
+        data: mergedRows,
+      };
 
       const sentryMap = new Map<string, SentryInfo>();
       let sentryTotal = 2280;
