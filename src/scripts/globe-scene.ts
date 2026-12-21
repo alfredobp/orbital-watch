@@ -46,9 +46,13 @@ export class OrbitalGlobeScene {
 
   private orbitsGroup: THREE.Group;
   private asteroidsGroup: THREE.Group;
+  private highlightGroup: THREE.Group;
+  private targetReticle: THREE.Mesh | null = null;
+  private approachVectorLine: THREE.Line | null = null;
 
   private tracked: TrackedAsteroidObject[] = [];
   private selectedSlug: string | null = null;
+  private isTrajectoryFocused = false;
   private dayOffset = 0;
   private elapsedIdleTime = 0;
 
@@ -127,9 +131,11 @@ export class OrbitalGlobeScene {
     this.earthGroup = new THREE.Group();
     this.orbitsGroup = new THREE.Group();
     this.asteroidsGroup = new THREE.Group();
+    this.highlightGroup = new THREE.Group();
     this.scene.add(this.earthGroup);
     this.scene.add(this.orbitsGroup);
     this.scene.add(this.asteroidsGroup);
+    this.scene.add(this.highlightGroup);
 
     this.setupLighting();
     this.setupStarfield();
@@ -551,6 +557,106 @@ export class OrbitalGlobeScene {
       item.mesh.position.copy(pos);
       item.markerDot.position.copy(pos);
     }
+
+    this.syncHighlightAttachments();
+  }
+
+  private clearTrajectoryHighlight(): void {
+    while (this.highlightGroup.children.length > 0) {
+      const child = this.highlightGroup.children[0];
+      this.highlightGroup.remove(child);
+      if (child instanceof THREE.Mesh || child instanceof THREE.Line) {
+        child.geometry.dispose();
+        const m = child.material;
+        if (Array.isArray(m)) m.forEach((mat) => mat.dispose());
+        else m.dispose();
+      }
+    }
+    this.targetReticle = null;
+    this.approachVectorLine = null;
+  }
+
+  private buildTrajectoryHighlight(item: TrackedAsteroidObject, emphasized: boolean): void {
+    this.clearTrajectoryHighlight();
+
+    const isWatch = item.data.trajectoryType === 'watch';
+    const coreColor = isWatch ? 0xff9438 : 0x22e8ff;
+    const haloColor = isWatch ? 0xff5e00 : 0x00aaff;
+
+    // 1. High-visibility 3D Glowing Tube Orbit (solves WebGL 1px line limit)
+    const segments = 128;
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < segments; i++) {
+      const theta = (i / segments) * Math.PI * 2;
+      pts.push(this.computeOrbitPosition(item.data, theta));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+
+    const coreGeom = new THREE.TubeGeometry(curve, 140, emphasized ? 0.024 : 0.015, 8, true);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: coreColor,
+      transparent: true,
+      opacity: emphasized ? 0.96 : 0.72,
+    });
+    this.highlightGroup.add(new THREE.Mesh(coreGeom, coreMat));
+
+    const haloGeom = new THREE.TubeGeometry(curve, 140, emphasized ? 0.072 : 0.042, 8, true);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: haloColor,
+      transparent: true,
+      opacity: emphasized ? 0.28 : 0.14,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.highlightGroup.add(new THREE.Mesh(haloGeom, haloMat));
+
+    // 2. Rotating 3D Target Reticle around the selected asteroid
+    const reticleRadius = Math.max(0.24, item.data.orbit.visualSize * 2.1);
+    const reticleGeom = new THREE.TorusGeometry(reticleRadius, 0.012, 8, 48);
+    const reticleMat = new THREE.MeshBasicMaterial({
+      color: coreColor,
+      transparent: true,
+      opacity: emphasized ? 0.95 : 0.65,
+      blending: THREE.AdditiveBlending,
+    });
+    this.targetReticle = new THREE.Mesh(reticleGeom, reticleMat);
+    this.highlightGroup.add(this.targetReticle);
+
+    // 3. Dashed distance vector line from Earth surface to the asteroid
+    if (emphasized) {
+      const vecGeom = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        item.mesh.position.clone(),
+      ]);
+      const vecMat = new THREE.LineDashedMaterial({
+        color: coreColor,
+        transparent: true,
+        opacity: 0.78,
+        dashSize: 0.18,
+        gapSize: 0.12,
+      });
+      this.approachVectorLine = new THREE.Line(vecGeom, vecMat);
+      this.approachVectorLine.computeLineDistances();
+      this.highlightGroup.add(this.approachVectorLine);
+    }
+
+    this.syncHighlightAttachments();
+  }
+
+  private syncHighlightAttachments(): void {
+    if (!this.selectedSlug) return;
+    const selected = this.tracked.find((t) => t.data.slug === this.selectedSlug);
+    if (!selected) return;
+
+    const pos = selected.mesh.position;
+    if (this.targetReticle) {
+      this.targetReticle.position.copy(pos);
+    }
+    if (this.approachVectorLine) {
+      const start = pos.clone().normalize().multiplyScalar(EARTH_RADIUS * 1.03);
+      this.approachVectorLine.geometry.setFromPoints([start, pos.clone()]);
+      this.approachVectorLine.computeLineDistances();
+    }
   }
 
   public setDayOffset(days: number): void {
@@ -560,6 +666,10 @@ export class OrbitalGlobeScene {
 
   public selectAsteroid(slug: string, focusCamera = false): void {
     this.selectedSlug = slug;
+    if (focusCamera) {
+      this.isTrajectoryFocused = true;
+    }
+
     let selectedItem: TrackedAsteroidObject | null = null;
 
     for (const item of this.tracked) {
@@ -567,16 +677,27 @@ export class OrbitalGlobeScene {
       if (isSelected) selectedItem = item;
 
       const mat = item.orbitLine.material as THREE.LineBasicMaterial;
-      mat.opacity = isSelected ? 0.98 : item.baseOrbitOpacity * 0.72;
-      item.mesh.scale.setScalar(isSelected ? 1.38 : 1.0);
+      if (this.isTrajectoryFocused) {
+        mat.opacity = isSelected ? 0.98 : 0.08;
+      } else {
+        mat.opacity = isSelected ? 0.95 : item.baseOrbitOpacity * 0.65;
+      }
+      item.mesh.scale.setScalar(isSelected ? 1.48 : 1.0);
 
       if (item.labelEl) {
         item.labelEl.classList.toggle('is-selected', isSelected);
       }
     }
 
-    if (focusCamera && selectedItem) {
-      this.focusOnItem(selectedItem);
+    // Dim lunar orbit slightly when focusing an asteroid trajectory
+    const moonMat = this.moonOrbitLine.material as THREE.LineDashedMaterial;
+    moonMat.opacity = this.isTrajectoryFocused ? 0.14 : 0.34;
+
+    if (selectedItem) {
+      this.buildTrajectoryHighlight(selectedItem, this.isTrajectoryFocused);
+      if (focusCamera) {
+        this.focusOnItem(selectedItem);
+      }
     }
   }
 
@@ -585,20 +706,35 @@ export class OrbitalGlobeScene {
     const dir = targetPos.clone().normalize();
     const desiredCamPos = targetPos
       .clone()
-      .add(dir.multiplyScalar(3.2))
-      .add(new THREE.Vector3(0.9, 1.3, 1.6));
+      .add(dir.multiplyScalar(3.6))
+      .add(new THREE.Vector3(1.1, 1.8, 1.8));
 
     this.cameraAnim = {
       startPos: this.camera.position.clone(),
       endPos: desiredCamPos,
       startTarget: this.controls.target.clone(),
-      endTarget: targetPos.clone().multiplyScalar(0.55),
+      endTarget: targetPos.clone().multiplyScalar(0.45),
       progress: 0,
       duration: 0.9,
     };
   }
 
   public resetView(): void {
+    this.isTrajectoryFocused = false;
+    const moonMat = this.moonOrbitLine.material as THREE.LineDashedMaterial;
+    moonMat.opacity = 0.34;
+
+    for (const item of this.tracked) {
+      const isSelected = item.data.slug === this.selectedSlug;
+      const mat = item.orbitLine.material as THREE.LineBasicMaterial;
+      mat.opacity = isSelected ? 0.95 : item.baseOrbitOpacity;
+    }
+
+    if (this.selectedSlug) {
+      const selected = this.tracked.find((t) => t.data.slug === this.selectedSlug);
+      if (selected) this.buildTrajectoryHighlight(selected, false);
+    }
+
     this.cameraAnim = {
       startPos: this.camera.position.clone(),
       endPos: this.defaultCameraPos.clone(),
@@ -781,6 +917,11 @@ export class OrbitalGlobeScene {
     for (const item of this.tracked) {
       item.mesh.rotation.y += dt * 0.45;
       item.mesh.rotation.x += dt * 0.18;
+    }
+
+    if (this.targetReticle) {
+      this.targetReticle.lookAt(this.camera.position);
+      this.targetReticle.rotation.z += dt * 1.4;
     }
 
     if (this.cameraAnim) {
