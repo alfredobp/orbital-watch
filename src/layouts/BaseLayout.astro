@@ -1,28 +1,28 @@
 ---
-import '../styles/global.css';
-import SiteFooter from '../components/SiteFooter.astro';
-import { withBase } from '../lib/url';
+import "../styles/global.css";
+import SiteFooter from "../components/SiteFooter.astro";
+import { withBase } from "../lib/url";
 
 interface Props {
   title: string;
   description: string;
   canonicalPath?: string;
-  ogType?: 'website' | 'article';
+  ogType?: "website" | "article";
   fullViewport?: boolean;
 }
-  
 const {
   title,
   description,
-  canonicalPath = '/',
-  ogType = 'website',
+  canonicalPath = "/",
+  ogType = "website",
   fullViewport = false,
 } = Astro.props;
 
-const siteBase = Astro.site?.toString().replace(/\/$/, '') || 'https://alfredobp.github.io';
+const siteBase =
+  Astro.site?.toString().replace(/\/$/, "") || "https://alfredobp.github.io";
 const resolvedPath = withBase(canonicalPath);
 const canonicalUrl = `${siteBase}${resolvedPath}`;
-const faviconHref = withBase('/favicon.svg');
+const faviconHref = withBase("/favicon.svg");
 const ogImageUrl = `${siteBase}${faviconHref}`;
 ---
 
@@ -40,7 +40,10 @@ const ogImageUrl = `${siteBase}${faviconHref}`;
 
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content="Orbital Watch — Defensa Planetaria" />
+    <meta
+      property="og:site_name"
+      content="Orbital Watch — Defensa Planetaria"
+    />
     <meta property="og:locale" content="es_ES" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -63,8 +66,10 @@ const ogImageUrl = `${siteBase}${faviconHref}`;
   </head>
   <body
     class:list={[
-      'bg-[#040812] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200',
-      fullViewport ? 'h-screen overflow-hidden flex flex-col' : 'min-h-screen flex flex-col',
+      "bg-[#040812] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200",
+      fullViewport
+        ? "h-screen overflow-hidden flex flex-col"
+        : "min-h-screen flex flex-col",
     ]}
   >
     <slot />
